@@ -2983,6 +2983,8 @@ function kuNow(){const v=[];deck.slides.forEach(s=>{const x=KF.get(s);if(x!=null
   return Math.min(1.3,v.length<5?v[0]:v[Math.floor(v.length*.2)])}
 function fitUni(el,k){el._kf=k;const so=uniSlide(el);
   if(!so){el.style.setProperty("--k",k.toFixed(3));return}
+  // PDF/PPTX uchun rasmga olinayotgan slayd (#stage): telefondagi ro'yxat o'lchamiga bog'lanmaydi — matn o'z ramkasini to'ldiradi
+  if(el.closest&&el.closest("#stage")){el.style.setProperty("--k",Math.min(k,1.3).toFixed(3));return}
   if(el.closest&&el.closest("#deck"))KF.set(so,k);
   const ku=kuNow();el.style.setProperty("--k",Math.min(k,ku).toFixed(3));
   if(ku!==KU_ON){KU_ON=ku;document.querySelectorAll("#deck .slide,#showSlot .slide").forEach(x=>{if(x!==el&&x._kf!=null&&uniSlide(x))x.style.setProperty("--k",Math.min(x._kf,ku).toFixed(3))})}}
@@ -5341,5 +5343,95 @@ setInterval(()=>{if(cur==="pay"||cur==="home"||cur==="create")jumaUI()},60000);
 B.dataset.scr="home";bar();nav();tgBack();jumaUI();
 })();
 </script>
+<style id="wzCss">
+/* ===== «Slayd tayyorlash» — qadamma-qadam (Telegram bot kabi) ===== */
+.panel.wz{display:flex!important;flex-direction:column}
+.panel.wz>*:not(.wz-card):not(.wz-on):not(.wz-foot){display:none!important}
+.panel.wz>.wz-on{order:2}.panel.wz>.wz-foot{order:3;display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.wz-foot{display:none}
+.panel.wz>.wz-on{margin-top:0}
+.wz-card{display:none}
+.panel.wz>.wz-card{display:flex;flex-direction:column;gap:10px;order:1;margin:0 0 12px;padding:16px;border-radius:20px;background:linear-gradient(180deg,#fff,#fff4fa);border:1.5px solid #ffc2e1;box-shadow:0 10px 24px rgba(163,15,88,.18);color:#4a0f2e}
+.wz-top{display:flex;align-items:center;gap:8px}
+.wz-st{font:800 12.5px/1 "Montserrat",system-ui,sans-serif;color:#d6127a;background:#ffe3f1;border-radius:20px;padding:6px 10px}
+.wz-bar{flex:1;height:6px;border-radius:6px;background:#ffe3f1;overflow:hidden}.wz-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4fa8,#d6127a);border-radius:6px;transition:width .25s}
+.wz-all{border:0;background:none;color:#a30f58;font:700 12.5px system-ui;text-decoration:underline;padding:4px;cursor:pointer}
+.wz-q{margin:2px 0 0;font:800 19px/1.25 "Montserrat",system-ui,sans-serif;color:#3a0a24}
+.wz-x{margin:0;font:500 14.5px/1.45 system-ui,sans-serif;color:#5c2a44}
+.wz-x i{display:block;margin-top:4px;color:#8a4a6a}
+.wz-opt{font:700 12px system-ui;color:#fff;background:#c2186b;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.wz-nav{display:flex;gap:8px;flex-wrap:wrap}
+.wz-nav button{flex:1;min-width:100px;padding:13px 10px;border-radius:14px;font:800 15px system-ui,sans-serif;cursor:pointer;border:1.5px solid #ffc2e1;background:#fff;color:#a30f58}
+.wz-nav .wz-go{flex:2;border:0;color:#fff;background:linear-gradient(180deg,#ff4fa8,#d6127a);box-shadow:0 6px 14px rgba(214,18,122,.35)}
+.wz-nav button[hidden]{display:none}
+.wz-err{color:#c62828;font:700 13.5px system-ui;min-height:0}
+.wz-sum{display:grid;gap:6px;margin:0;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #ffd6ea;font:500 14px/1.35 system-ui}
+.wz-sum div{display:flex;gap:8px}.wz-sum b{flex:none;min-width:112px;color:#a30f58}
+.wz-dz{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #ffd6ea;font:700 15px system-ui}
+.wz-dz img{width:96px;height:auto;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.wz-back{display:none}
+.panel:not(.wz)>.wz-back{display:block;width:100%;margin:0 0 12px;padding:12px;border-radius:14px;border:1.5px dashed #ffc2e1;background:#fff;color:#a30f58;font:800 14.5px system-ui;cursor:pointer}
+</style>
+<script id="wzJs">/* «Slayd tayyorlash» bo'limi: savollar bittadan, tushuntirish va namunasi bilan — Telegram botdagi kabi ketma-ket */
+(function(){try{
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var S=[
+    {f:'#topic',q:'📝 Taqdimot mavzusi',x:"Taqdimot qaysi mavzuda bo'lsin? Mavzuni to'liq yozing.",m:"Masalan: Amir Temur davlati, Fotosintez jarayoni, Sun'iy intellekt ta'limda",req:1},
+    {f:'#count',q:'🔢 Slaydlar soni',x:'Taqdimot necha betdan (slayddan) iborat bo\'lsin? Ro\'yxatdan tanlang.',req:1},
+    {f:'#author',q:'👤 Ism familiyangiz',x:"Titul sahifada «Tayyorladi» qatorida chiqadi.",m:'Masalan: Safarboyev Husan',req:1},
+    {f:'#region',q:'🌍 Qaysi viloyatda o\'qiysiz?',x:'Titul sahifaning yuqorisida yoziladi.',opt:1},
+    {f:'#kurs',q:'🎓 Nechanchi kursda o\'qiysiz?',x:'Titulda yo\'nalish bilan birga chiqadi.',opt:1},
+    {f:'#uni',q:'🏛 Universitet yoki institut',x:'O\'qish joyingizning to\'liq nomi.',m:'Masalan: Ajiniyoz nomidagi Nukus davlat pedagogika instituti',opt:1},
+    {f:'#fac',q:'🏛 Fakultet',x:'Fakultetingiz nomi.',m:'Masalan: Tabiiy fanlar fakulteti',opt:1},
+    {f:'#major',q:'📚 Yo\'nalish',x:'Ta\'lim yo\'nalishingiz.',m:'Masalan: Geografiya',opt:1},
+    {f:'#planType',extra:['#planManualBox'],q:'📋 Reja turi',x:'Reja qanday tuzilsin? «Oddiy reja» — ilova o\'zi tuzadi. «Rejani o\'zim yozaman» — bandlarni o\'zingiz yozasiz.',opt:1},
+    {dz:1,q:'🎨 Dizayn (shablon)',x:'Slaydlaringiz qaysi dizaynda bo\'lsin? «Shablonni tanlash»ni bosib, yoqqan dizaynni bosing — keyin shu yerga qayting.'},
+    {end:1,q:'✅ Hammasi to\'g\'rimi?',x:'Ma\'lumotlaringizni tekshiring. To\'g\'ri bo\'lsa — «Slayd yaratish»ni bosing.'}
+  ];
+  var i=0,P=null,C=null,F=null,ON=true;
+  try{ON=localStorage.getItem('tp_wz')!=='0'}catch(_){}
+  function el(sel){var e=$(sel);if(!e)return null;var r=e.closest('.row');var f=e.closest('.field');if(r&&r.parentElement===P)return r;while(f&&f.parentElement!==P)f=f.parentElement&&f.parentElement.closest('.field');return f&&f.parentElement===P?f:null}
+  function val(sel){var e=$(sel);if(!e)return'';if(e.tagName==='SELECT'){var o=e.options[e.selectedIndex];return e.value?(o?o.textContent:e.value):''}return String(e.value||'').trim()}
+  function dzNomi(){var c=document.querySelector('.tp-c[aria-pressed=true]');if(!c)return{n:'',im:''};var sp=c.querySelector('span'),im=c.querySelector('img');return{n:sp?sp.textContent.trim():'',im:im?im.src:''}}
+  function ko(){
+    if(!P)return;
+    P.querySelectorAll('.wz-on').forEach(function(x){x.classList.remove('wz-on')});
+    P.classList.toggle('wz',ON);if(!ON)return;
+    var s=S[i],h='';
+    var pr=Math.round((i+1)/S.length*100);
+    h+='<div class="wz-top"><span class="wz-st">'+(i+1)+'-qadam / '+S.length+'</span><span class="wz-bar"><i style="width:'+pr+'%"></i></span><button type="button" class="wz-all" data-w="all">Barchasi</button></div>';
+    h+='<h3 class="wz-q">'+s.q+(s.opt?'<span class="wz-opt">ixtiyoriy</span>':'')+'</h3><p class="wz-x">'+s.x+(s.m?'<i>'+s.m+'</i>':'')+'</p>';
+    if(s.dz){var d=dzNomi();h+='<div class="wz-dz">'+(d.im?'<img alt="" src="'+d.im+'">':'🎨')+'<span>'+(d.n?'Tanlangan: '+d.n:'Hali tanlanmagan — standart dizayn ishlatiladi')+'</span></div><div class="wz-nav"><button type="button" data-w="tp">🖼 Shablonni tanlash</button></div>'}
+    if(s.end){var R=[['Mavzu',val('#topic')],['Slaydlar',val('#count')?val('#count')+' ta':''],['Ism familiya',val('#author')],['Viloyat',val('#region')],['Kurs',val('#kurs')],['OTM',val('#uni')],['Fakultet',val('#fac')],["Yo'nalish",val('#major')],['Reja',val('#planType')],['Dizayn',dzNomi().n||'standart']];
+      h+='<div class="wz-sum">'+R.filter(function(r){return r[1]}).map(function(r){return '<div><b>'+r[0]+':</b><span>'+String(r[1]).replace(/</g,'&lt;')+'</span></div>'}).join('')+'</div>'}
+    C.innerHTML=h;h='';
+    h+='<div class="wz-err"></div><div class="wz-nav">'+(i?'<button type="button" data-w="back">⬅️ Orqaga</button>':'')+(s.opt?'<button type="button" data-w="skip">⏭ O\'tkazish</button>':'')+
+      (s.end?'<button type="button" class="wz-go" data-w="go">✨ Slayd yaratish</button>':'<button type="button" class="wz-go" data-w="next">Keyingi ➡️</button>')+'</div>';
+    F.innerHTML=h;
+    if(s.f){var e=el(s.f);if(e)e.classList.add('wz-on');(s.extra||[]).forEach(function(x){var b=$(x);if(b&&b.parentElement===P)b.classList.add('wz-on')})}
+    if(s.end){var g=$('#go'),st=$('#status');[g,st,$('#aiChip'),$('#aiPay')].forEach(function(x){if(x&&x.parentElement===P)x.classList.add('wz-on')});if(g)g.style.display='none'}
+    else{var g2=$('#go');if(g2)g2.style.display=''}
+    try{P.scrollIntoView({block:'start'})}catch(_){}
+    var inp=s.f&&$(s.f);if(inp&&inp.tagName==='INPUT'&&!inp.value)setTimeout(function(){try{inp.focus()}catch(_){}},150);
+  }
+  function xato(t){var e=F.querySelector('.wz-err');if(e)e.textContent=t}
+  function bos(e){var b=e.target.closest('[data-w]');if(!b)return;var w=b.dataset.w,s=S[i];
+    if(w==='all'){ON=false;try{localStorage.setItem('tp_wz','0')}catch(_){}ko();return}
+    if(w==='back'){if(i>0)i--;ko();return}
+    if(w==='skip'){i=Math.min(S.length-1,i+1);ko();return}
+    if(w==='tp'){var n=[].slice.call(document.querySelectorAll('.ap-nav button')).find(function(x){return /Shablon/.test(x.textContent)});if(n)n.click();return}
+    if(w==='next'){if(s.req&&!val(s.f)){xato('⚠️ Iltimos, bu maydonni to\'ldiring.');var q=$(s.f);try{q&&q.focus()}catch(_){}return}i=Math.min(S.length-1,i+1);ko();return}
+    if(w==='go'){var g=$('#go');if(g){g.style.display='';g.click()}return}}
+  function kir(){P=($('#topic')||{}).closest&&$('#topic').closest('.panel');if(!P||P.querySelector('.wz-card'))return!!P;
+    C=document.createElement('div');C.className='wz-card';P.insertBefore(C,P.firstChild);C.addEventListener('click',bos);
+    F=document.createElement('div');F.className='wz-foot';P.appendChild(F);F.addEventListener('click',bos);
+    var bk=document.createElement('button');bk.type='button';bk.className='wz-back';bk.textContent='🪄 Qadamma-qadam to\'ldirish (savollar bittadan)';
+    bk.onclick=function(){ON=true;i=0;try{localStorage.setItem('tp_wz','1')}catch(_){}ko()};P.insertBefore(bk,C.nextSibling);
+    P.addEventListener('keydown',function(e){if(ON&&e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();var n=F.querySelector('[data-w=next]');n&&n.click()}});
+    ko();return true}
+  // Shablonlardan qaytganda dizayn qadamini yangilash
+  new MutationObserver(function(){if(ON&&P&&S[i]&&(S[i].dz||S[i].end)&&document.body.dataset.scr==='create')ko()}).observe(document.body,{attributes:true,attributeFilter:['data-scr']});
+  if(!kir()){var n=0,t=setInterval(function(){if(kir()||++n>60)clearInterval(t)},250)}
+}catch(e){}})();</script>
 </body>
 </html>
