@@ -5451,7 +5451,11 @@ body.wz-hide .panel.wz,body.wz-kb .panel.wz{padding-bottom:24px}
   function botMavzu(){var m='';try{m=new URLSearchParams(location.search).get('mavzu')||''}catch(_){}
     if(!m){try{var sp=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||'';if(/^m_/.test(sp))m=decodeURIComponent(escape(atob(sp.slice(2).replace(/-/g,'+').replace(/_/g,'/'))))}catch(_){}}
     m=String(m||'').trim().slice(0,200);if(!m)return;var t=$('#topic');if(!t)return;t.value=m;try{t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}
-    if(ON&&i===0){i=1;ko()}
+    // botda javob berilgan boshqa savollar ham to'ldiriladi
+    var Q={};try{new URLSearchParams(location.search).forEach(function(v,k){Q[k]=v})}catch(_){}
+    function qo(sel,v){var e=$(sel);if(!e||!v)return;if(e.tagName==='SELECT'){var o=[].slice.call(e.options).find(function(x){return x.value===v||x.textContent.trim()===v});if(!o){o=document.createElement('option');o.value=v;o.textContent=v;e.appendChild(o)}e.value=o.value}else e.value=v;try{e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}}
+    qo('#author',Q.fish);qo('#region',Q.viloyat);qo('#kurs',Q.kurs);qo('#uni',Q.otm);qo('#fac',Q.fak);qo('#major',Q.yon);qo('#lang',Q.til);qo('#count',Q.soni);
+    if(ON){if(Q.fish&&Q.soni){i=9}else if(i===0){i=1}ko()}
     var n=[].slice.call(document.querySelectorAll('.ap-nav button')).find(function(x){return /Taqdimot/.test(x.textContent)});if(n&&document.body.dataset.scr!=='create')setTimeout(function(){n.click()},400)}
   setTimeout(botMavzu,600);
   // Shablonlardan qaytganda dizayn qadamini yangilash
