@@ -5349,6 +5349,15 @@ B.dataset.scr="home";bar();nav();tgBack();jumaUI();
 .panel.wz>*:not(.wz-card):not(.wz-on):not(.wz-foot){display:none!important}
 .panel.wz>.wz-on{order:2}.panel.wz>.wz-foot{order:3;display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
 .wz-foot{display:none}
+/* boshida pastki menyu chiqmaydi; klaviatura ochilganda ham yashiriladi */
+body.wz-hide .ap-nav,body.wz-kb .ap-nav{display:none!important}
+/* qadamda maydon to'liq kenglikda — yozilgan matn to'liq ko'rinadi */
+.panel.wz>.field.wz-on{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;grid-template-columns:none!important}
+.panel.wz>.field.wz-on>label{width:auto!important}
+.panel.wz>.field.wz-on{overflow:visible!important;height:auto!important;max-height:none!important;padding-bottom:14px!important}
+.wz-pv{margin:0;padding:10px 12px;border-radius:12px;background:#fff;border:1px dashed #ffb3d6;font:600 15.5px/1.4 system-ui;color:#3a0a24;word-break:break-word}.wz-pv:empty{display:none}.wz-pv small{display:block;font:700 11.5px system-ui;color:#c2186b;margin-bottom:2px}
+.panel.wz>.field.wz-on input[type=text],.panel.wz>.field.wz-on select{width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:17px!important;padding:14px 44px 14px 14px!important;height:auto!important;text-overflow:clip!important;box-sizing:border-box}
+body.wz-hide .panel.wz,body.wz-kb .panel.wz{padding-bottom:24px}
 .panel.wz>.wz-on{margin-top:0}
 .wz-card{display:none}
 .panel.wz>.wz-card{display:flex;flex-direction:column;gap:10px;order:1;margin:0 0 12px;padding:16px;border-radius:20px;background:linear-gradient(180deg,#fff,#fff4fa);border:1.5px solid #ffc2e1;box-shadow:0 10px 24px rgba(163,15,88,.18);color:#4a0f2e}
@@ -5396,7 +5405,7 @@ B.dataset.scr="home";bar();nav();tgBack();jumaUI();
   function ko(){
     if(!P)return;
     P.querySelectorAll('.wz-on').forEach(function(x){x.classList.remove('wz-on')});
-    P.classList.toggle('wz',ON);if(!ON)return;
+    P.classList.toggle('wz',ON);document.body.classList.toggle('wz-hide',ON&&!S[i].end);if(!ON)return;
     var s=S[i],h='';
     var pr=Math.round((i+1)/S.length*100);
     h+='<div class="wz-top"><span class="wz-st">'+(i+1)+'-qadam / '+S.length+'</span><span class="wz-bar"><i style="width:'+pr+'%"></i></span><button type="button" class="wz-all" data-w="all">Barchasi</button></div>';
@@ -5405,15 +5414,17 @@ B.dataset.scr="home";bar();nav();tgBack();jumaUI();
     if(s.end){var R=[['Mavzu',val('#topic')],['Slaydlar',val('#count')?val('#count')+' ta':''],['Ism familiya',val('#author')],['Viloyat',val('#region')],['Kurs',val('#kurs')],['OTM',val('#uni')],['Fakultet',val('#fac')],["Yo'nalish",val('#major')],['Reja',val('#planType')],['Dizayn',dzNomi().n||'standart']];
       h+='<div class="wz-sum">'+R.filter(function(r){return r[1]}).map(function(r){return '<div><b>'+r[0]+':</b><span>'+String(r[1]).replace(/</g,'&lt;')+'</span></div>'}).join('')+'</div>'}
     C.innerHTML=h;h='';
+    h+=(s.f&&$(s.f)&&$(s.f).tagName==='INPUT'?'<p class="wz-pv"></p>':'');
     h+='<div class="wz-err"></div><div class="wz-nav">'+(i?'<button type="button" data-w="back">⬅️ Orqaga</button>':'')+(s.opt?'<button type="button" data-w="skip">⏭ O\'tkazish</button>':'')+
       (s.end?'<button type="button" class="wz-go" data-w="go">✨ Slayd yaratish</button>':'<button type="button" class="wz-go" data-w="next">Keyingi ➡️</button>')+'</div>';
-    F.innerHTML=h;
+    F.innerHTML=h;pv();
     if(s.f){var e=el(s.f);if(e)e.classList.add('wz-on');(s.extra||[]).forEach(function(x){var b=$(x);if(b&&b.parentElement===P)b.classList.add('wz-on')})}
     if(s.end){var g=$('#go'),st=$('#status');[g,st,$('#aiChip'),$('#aiPay')].forEach(function(x){if(x&&x.parentElement===P)x.classList.add('wz-on')});if(g)g.style.display='none'}
     else{var g2=$('#go');if(g2)g2.style.display=''}
     try{P.scrollIntoView({block:'start'})}catch(_){}
     var inp=s.f&&$(s.f);if(inp&&inp.tagName==='INPUT'&&!inp.value)setTimeout(function(){try{inp.focus()}catch(_){}},150);
   }
+  function pv(){var s=S[i],b=F&&F.querySelector('.wz-pv');if(!b||!s.f)return;var v=val(s.f);b.innerHTML=v?'<small>Siz yozgan:</small>'+v.replace(/&/g,'&amp;').replace(/</g,'&lt;'):''}
   function xato(t){var e=F.querySelector('.wz-err');if(e)e.textContent=t}
   function bos(e){var b=e.target.closest('[data-w]');if(!b)return;var w=b.dataset.w,s=S[i];
     if(w==='all'){ON=false;try{localStorage.setItem('tp_wz','0')}catch(_){}ko();return}
@@ -5427,8 +5438,22 @@ B.dataset.scr="home";bar();nav();tgBack();jumaUI();
     F=document.createElement('div');F.className='wz-foot';P.appendChild(F);F.addEventListener('click',bos);
     var bk=document.createElement('button');bk.type='button';bk.className='wz-back';bk.textContent='🪄 Qadamma-qadam to\'ldirish (savollar bittadan)';
     bk.onclick=function(){ON=true;i=0;try{localStorage.setItem('tp_wz','1')}catch(_){}ko()};P.insertBefore(bk,C.nextSibling);
+    P.addEventListener('input',function(){var e=F&&F.querySelector('.wz-err');if(e)e.textContent=''});
+    P.addEventListener('input',function(e){pv()});
     P.addEventListener('keydown',function(e){if(ON&&e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();var n=F.querySelector('[data-w=next]');n&&n.click()}});
     ko();return true}
+  // klaviatura: pastki menyu yashirinadi, yozilayotgan maydon ko'rinib turadi
+  function kb(on){document.body.classList.toggle('wz-kb',on)}
+  document.addEventListener('focusin',function(e){var t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.type!=='checkbox'&&t.type!=='radio'&&t.type!=='file'){kb(true);setTimeout(function(){try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},300)}});
+  document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))kb(false)},120)});
+  if(window.visualViewport){var vh0=innerHeight;visualViewport.addEventListener('resize',function(){var k=visualViewport.height<vh0*0.8;var a=document.activeElement;kb(k||!!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))})}
+  // bot orqali yozilgan mavzu: ?mavzu=... yoki Telegram start_param
+  function botMavzu(){var m='';try{m=new URLSearchParams(location.search).get('mavzu')||''}catch(_){}
+    if(!m){try{var sp=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe||{}).start_param||'';if(/^m_/.test(sp))m=decodeURIComponent(escape(atob(sp.slice(2).replace(/-/g,'+').replace(/_/g,'/'))))}catch(_){}}
+    m=String(m||'').trim().slice(0,200);if(!m)return;var t=$('#topic');if(!t)return;t.value=m;try{t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}
+    if(ON&&i===0){i=1;ko()}
+    var n=[].slice.call(document.querySelectorAll('.ap-nav button')).find(function(x){return /Taqdimot/.test(x.textContent)});if(n&&document.body.dataset.scr!=='create')setTimeout(function(){n.click()},400)}
+  setTimeout(botMavzu,600);
   // Shablonlardan qaytganda dizayn qadamini yangilash
   new MutationObserver(function(){if(ON&&P&&S[i]&&(S[i].dz||S[i].end)&&document.body.dataset.scr==='create')ko()}).observe(document.body,{attributes:true,attributeFilter:['data-scr']});
   if(!kir()){var n=0,t=setInterval(function(){if(kir()||++n>60)clearInterval(t)},250)}
