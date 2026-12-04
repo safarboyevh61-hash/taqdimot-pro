@@ -1719,9 +1719,9 @@ function shHead(T,i,title){const c=HEADCOL[i%HEADCOL.length],st=`${hdStyle(i)}co
 function shSecT(s){return String(s.title||"").trim()}
 function shHead2(T,i,s){const prev=deck.slides[i-1];
   if(deck.kb){if(s.type!=="content"||s.kind)return shHead(T,i,s.kind?shSecT(s):(deck.title||s.title)).replace(/<b style[^>]*>\d+<\/b>/,"");
-    const pool=(deck.pool||[]).filter(Boolean),own=(s.imgs||[]);const u=pool.find((x,k)=>k>=((i*3)%Math.max(1,pool.length))&&!own.includes(x))||pool.find(x=>!own.includes(x));
+    const u=s.hpic;
     if(!u)return "";const g=T.band?{l:T.ex0,w:T.ex1-T.ex0,t:T.bh*.12,h:T.bh*.76}:{l:T.L,w:T.R-T.L,t:T.T,h:7};
-    return `<div class="sh-pic" style="left:${g.l.toFixed(2)}cqw;width:${g.w.toFixed(2)}cqw;top:${g.t.toFixed(2)}cqw;height:${g.h.toFixed(2)}cqw"><img src="${esc(u)}" alt="" crossorigin="anonymous" onerror="this.parentNode.remove()"></div>`}
+    return `<div class="sh-pic kbs" style="left:${g.l.toFixed(2)}cqw;width:${g.w.toFixed(2)}cqw;top:${g.t.toFixed(2)}cqw;height:${g.h.toFixed(2)}cqw"><img class="kbb" src="${esc(u)}" alt="" crossorigin="anonymous"><img class="kbf" src="${esc(u)}" alt="" crossorigin="anonymous" onerror="this.parentNode.remove()"></div>`}
   if(s.type!=="content"||s.kind)return shHead(T,i,s.kind?shSecT(s):(deck.title||s.title));
   const cont=prev&&prev.type==="content"&&!prev.kind&&shSecT(prev)===shSecT(s);
   if(!cont)return shHead(T,i,shSecT(s));
@@ -2069,6 +2069,7 @@ function buildPlanSlides(title,sections,plan,mode,pool,n,sources,refs){refs=refs
      const s=units[bu].ch[bc][0],p=splitLong(s,Math.ceil(s.length*.62));if(p.length<2){bad.add(s);continue}units[bu].ch.splice(bc,1,[p[0]],p.slice(1));tot++}}
   const room=Math.max(units.length,n-3-refSlides),alloc=units.map(()=>1);let extra=room-units.length,moved=true;
   while(extra>0&&moved){moved=false;for(let k=0;k<units.length&&extra>0;k++)if(units[k].ch.length>alloc[k]){alloc[k]++;extra--;moved=true}}
+  if(CH.all)units.forEach((u,k)=>{alloc[k]=Math.max(alloc[k],u.ch.length)}); // o'qituvchi rejimi: matndan hech narsa tashlanmaydi — betlar ko'payadi
   let ip=1;const take=c=>{const r=[];while(r.length<c&&ip<pool.length)r.push(pool[ip++]);return r};
   const slides=[{type:"cover",title,imgs:pool.length?[pool[0]]:[]}];
   const total=alloc.reduce((a,b)=>a+b,0);let made=0;
@@ -3077,7 +3078,8 @@ function kbHeadOk(secs,n){const H=secs.filter(x=>x.head);if(H.length<3||H.length
 function kitobmi(t){if(window.__uzKB)return true;const L=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);if(L.length<12||/(^|\n)\s*reja\s*[:.]?\s*(\n|$)/i.test(t))return false;
   const o=L.reduce((a,x)=>a+x.length,0)/L.length;return o<75}
 // PDF'dan nusxalashda buzilgan o'zbekcha harflarni tiklash (o4qitish → o'qitish, ulaming → ularning, boiadi → bo'ladi …)
-function kbImlo(t){const A="'";let x=String(t||"");
+function kbImlo(t){const A="'";let x=String(t||"");x=x.replace(/(^|[\s.!?])0\s?['‘’`´ʻʼ]\s?(?=[a-z])/g,"$1O"+A);
+  x=x.replace(/[\uE000-\uF8FF]/g,"o"+A).replace(/(^|[.!?]\s+)o'(?=[a-z])/g,(m,a)=>a+"O"+A); // PDF shriftidagi maxsus belgi = «o'»
   x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
   x=x.replace(/(^|[^a-zA-Z])[ĨŬЎ](?=[a-z])/g,"$1O"+A).replace(/[ĨĩŬŭўЎ]/g,"o"+A);
   x=x.replace(/\b([oO])\s(qit|quv|qish|qi[sl]|rgan|rna|z\b|zi|zin|zg|zbek|zlashtir|tkaz|tgan|tish|tadi|sim|sha|ng\b|ngga|rta|yin|lka|lcha)/g,"$1"+A+"$2");
@@ -3088,6 +3090,10 @@ function kbImlo(t){const A="'";let x=String(t||"");
   x=x.replace(/([a-z]{2})la(mi|ming|mini|miz|mizni|mga|mda|mdan|mning)\b/g,(m,a,b)=>a+"lar"+b.replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan").replace(/^nning$/,"ning"));
   x=x.replace(/\b([a-z]{4,})(va)\s/g,(m,a,b)=>/(lar|lari|ni|ga|da|dan)$/.test(a)?a+" va ":m);
   x=x.replace(/\b([Hh])usus/g,(m,h)=>(h==="H"?"X":"x")+"usus").replace(/\bqonunyat/g,"qonuniyat");
+  // skanerda tushib qolgan «o'» — so'z boshidagi ma'lum o'zaklar
+  const KBO=[["byicha","bo'yicha"],["bylab","bo'ylab"],["sngra","so'ngra"],["sng","so'ng"],["ynalish","yo'nalish"],["ynal","yo'nal"],["zgartir","o'zgartir"],["zgar","o'zgar"],["quvchi","o'quvchi"],["qituvchi","o'qituvchi"],["krsat","ko'rsat"],["tg'?ri","to'g'ri"],["rmon","o'rmon"],["dkon","do'kon"],["chpi","cho'pi"],["qyg","qo'yg"],["qyish","qo'yish"],["yl(?=(?:ni|ga|da|dan|i|lar|larni|ning)?\\b)","yo'l"],["blgan","bo'lgan"],["bladi","bo'ladi"],["blib","bo'lib"],["blsa","bo'lsa"],["blish","bo'lish"],["krish","ko'rish"],["tayotgan","o'tayotgan"],["rganish","o'rganish"],["rgan","o'rgan"],["lcha","o'lcha"],["lchov","o'lchov"],["rta(?=[a-z]*\\b)","o'rta"],["Awal","Avval"]];
+  KBO.forEach(([a,b])=>{x=x.replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a,"g"),b).replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a.charAt(0).toUpperCase()+a.slice(1),"g"),b.charAt(0).toUpperCase()+b.slice(1))});
+  x=x.replace(/(?<![A-Za-z'])ng (va|tomon)/g,"o'ng $1");
   x=x.replace(/\s{2,}/g," ");return x}
 function kitobTozala(t){t=kbImlo(t);let L=String(t||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/\s+/g," ").trim());
   const sn={};L.forEach(x=>{const k=x.toLowerCase();if(x.length>=6&&x.length<=90)sn[k]=(sn[k]||0)+1});
@@ -3105,7 +3111,7 @@ function kitobTozala(t){t=kbImlo(t);let L=String(t||"").replace(/\r/g,"").split(
     if(p&&/[a-zа-яўқғҳ‘'ʻ]-$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ]/.test(x)){R[R.length-1]=p.slice(0,-1)+x;return}
     if(p&&!/[.!?:;]$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ(«"0-9]/.test(x)){R[R.length-1]=p+" "+x;return}
     R.push(x)});
-  return R.join("\n").replace(/^\s*\d{1,2}[.)]\s+(?=[A-ZА-ЯЎҚҒҲ])/gm,"").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/([a-zа-яўқғҳ‘'ʻ)]{2}[.!?;])([A-ZА-ЯЎҚҒҲ])/g,"$1 $2").replace(/\n{3,}/g,"\n\n").trim()}
+  return R.join("\n").replace(/^\s*\d{1,2}[.)]\s+(?=[A-ZА-ЯЎҚҒҲ])/gm,"").replace(/([.!?:])\s+\d{1,3}[.)](?=\s+[A-ZА-ЯЎҚҒҲ]|\s*$)/gm,"$1").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/([a-zа-яўқғҳ‘'ʻ)]{2}[.!?;])([A-ZА-ЯЎҚҒҲ])/g,"$1 $2").replace(/\n{3,}/g,"\n\n").trim()}
 async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(topic)&&jumaBugun()&&!window.TP_TOK){setStatus("📅 Bugun Juma ekanini tekshiryapman…");await tpVaqtTekshir(9000)}if(!canCreate(topic)){needCode();return}
   CH=design().fam==="ustoz"?{n:4,len:470}:design().fam==="dars"?{n:4,len:560}:{n:5,len:640};const t=$("#manual").value.trim();if(!t){setStatus("Avval PDF, skrinshot yoki matn orqali ma'lumot bering.",true);return}
   if(!xrCheck())return;
@@ -3146,20 +3152,19 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
     let xs2=xs;if(xs2&&!own.x&&chunk({sents:xs2}).length>1)xs2=qPick(xs2,1,"Xulosa",topic||title,[]);
     const nX=xs2?Math.max(1,chunk({sents:xs2}).length):1,nR=Math.ceil(rs.length/8),fixed=2+nX+nR;
     const U0=qUnits(pl).map(u=>({t:u.t,s:u.o.sents.slice()}));const CH0={...CH};
-    if(KB){const tot=pl.reduce((a,it)=>a+it.sents.concat(...(it.subs||[]).map(sb=>sb.sents)).join(" ").length,0),C=Math.max(1,n-fixed);CH.n=40;CH.len=Math.max(CH0.len*.8,Math.ceil(tot/C*1.08))}
+    if(KB){const tot=pl.reduce((a,it)=>a+it.sents.concat(...(it.subs||[]).map(sb=>sb.sents)).join(" ").length,0),C=Math.max(1,n-fixed);CH.n=40;CH.all=true;CH.len=Math.min(640,Math.max(CH0.len*.8,Math.ceil(tot/C*1.08)))}
     const FC=KB?{cut:0,T:0,U:qUnits(pl).length}:qFitCount(pl,Math.max(1,n-fixed),topic||title,QM.marks);
     const nE=Math.max(n,FC.U+fixed)-(nX-1);
     const r=buildPlanSlides(title,pl.map(it=>({head:it.title,sents:it.sents.concat(...it.subs.map(sb=>sb.sents))})),pl,mode,pool,nE,[],rs);
-    Object.assign(CH,CH0);
+    Object.assign(CH,CH0);delete CH.all;
     r.slides.forEach((x,i)=>{if(x.type==="content"&&!x.kind&&(KB||i%2===0)&&x.imgs&&x.imgs[0])x.side=x.imgs[0]});
-    if(KB&&pool.length){let k=0;r.slides.forEach(x=>{if(x.type==="content"&&!x.kind&&!x.side){const u=pool[k++%pool.length];x.imgs=(x.imgs&&x.imgs.length?x.imgs:[u]);x.side=x.imgs[0]}})}
-    let kbI=3;const bpI={},usedG=new Set();if(KB)r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(!x.kind){const L=(x.bullets||[]).join(" ").length,want=L<180?3:L<300?2:1;let have=[];
-      if(bandP){const bt=String(x.title||"").replace(/^\d+[.)]\s*/,"").trim().toLowerCase(),bi=pl.findIndex(p=>String(p.title||"").trim().toLowerCase()===bt);
-        if(bi>=0){const bp=bandP[bi]||[];bpI[bi]=bpI[bi]||0;while(have.length<want&&bpI[bi]<bp.length){const u=bp[bpI[bi]++];if(u&&!have.includes(u))have.push(u)}}}
-      if(bandP&&have.length<want){const own=new Set(bandP.flat());for(const u of pool){if(have.length>=want)break;if(u&&!own.has(u)&&!usedG.has(u)&&!have.includes(u)){have.push(u);usedG.add(u)}}}
-      if(!have.length)have=(x.imgs||[]).filter(Boolean).slice(0,want);
-      for(let j=0;have.length<want&&j<pool.length;j++){const u=pool[(kbI+j)%pool.length];if(u&&!have.includes(u))have.push(u)}kbI+=want+1;
-      x.imgs=have.slice(0,want);x.side=x.imgs[0]||null}});
+    if(KB){const used=new Set(r.slides.filter(x=>x.type==="cover").flatMap(x=>x.imgs||[])),bt=x=>String(x.title||"").replace(/^\d+[.)]\s*/,"").trim().toLowerCase(); // har betda bitta, takrorlanmaydigan rasm
+      r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(x.kind)return;let u=null;
+        if(bandP){const bi=pl.findIndex(q=>String(q.title||"").replace(/^\d+[.)]\s*/,"").trim().toLowerCase()===bt(x));if(bi>=0)u=(bandP[bi]||[]).find(v=>v&&!used.has(v))}
+        if(!u)u=pool.find(v=>v&&!used.has(v))||(x.imgs||[]).find(v=>v&&!used.has(v))||null;
+        if(u)used.add(u);x.imgs=u?[u]:[];x.side=u;x.noimg=!u;x.cards=[]});
+      r.slides.forEach(x=>{if(x.type==="content"&&!x.kind){const h=pool.find(v=>v&&!used.has(v));if(h){used.add(h);x.hpic=h}else x.hpic=null}})}
+    if(KB)r.slides.forEach(x=>{if(x.type==="content"&&!x.kind)x.title=String(x.title||"").replace(/^\d+(\.\d+)*[.)]?\s+/,"")}); // sarlavhada raqam yo'q
     let placed=0,myP=0;
     const putSrc=()=>QM.marks.length?qPlaceMarks(r.slides,QM.marks):placeSrcImgs(r.slides);
     if(MO){mineClear(r.slides);placed=putSrc();myP=placeMyImgs(r.slides);mineGaps(r.slides);pool=MY_IMGS.map(z=>z.url).concat(SRC_IMGS.map(z=>z.url))}
@@ -4039,15 +4044,16 @@ function darsHTML0(s,i){
   const head=`<div class="dr-hd" style="${hdStyle(i)}"><div class="dr-ic">${ICO.book}</div><span>${twoToneHd(deck.title||s.title)}</span></div>${WINGS(i+1)}`;
   const txt=k==="refs"?'<div style="padding:1.8cqw 0 0 2.6cqw">'+s.bullets.map((t,j)=>`<div style="text-indent:0;font-size:calc(2cqw*var(--k));color:#1a3ba0;margin-bottom:.8cqw;overflow-wrap:anywhere"><span style="color:#e3241b">${j+1+(s.start||0)}.</span> <span contenteditable data-i="${i}" data-k="${j}">${esc(t)}</span></div>`).join("")+'</div>'
     :s.bullets.map((t,j)=>`<span contenteditable data-i="${i}" data-k="${j}">${colorize(t,j)}</span>`).join(" ");
-  const box=(w)=>`<div class="dr-boxw" style="${w}"><div class="dr-bi">${k==="refs"?ICO.cap:iconFor(s.title,i)}</div><div class="dr-tab${deck.kb?" kb":""}" contenteditable data-i="${i}" data-f="title">${esc(s.title)}</div><div class="dr-box fit"><div class="dr-txt">${txt}</div></div></div>`;
-  const sideU=!k?(s.side||autoSide(s,i)):"",cards=k?[]:cardList(Object.assign({},s,{side:sideU})),n=cards.length,mb=deck.author?"5.2cqw":"2.4cqw";
-  const side=sideU?`<div class="dr-side"><div class="dr-card" style="height:100%"><img src="${esc(sideU)}" alt="" crossorigin="anonymous" onerror="this.parentNode.remove()"></div></div>`:"";
+  const box=(w)=>`<div class="dr-boxw" style="${w}"><div class="dr-bi">${k==="refs"?ICO.cap:iconFor(s.title,i)}</div><div class="dr-tab${deck.kb?" kb":""}" contenteditable data-i="${i}" data-f="title">${esc(deck.kb?String(s.title).replace(/^\d+[.)]\s*/,""):s.title)}</div><div class="dr-box fit"><div class="dr-txt">${txt}</div></div></div>`;
+  const sideU=!k?(deck.kb?(s.side||""):(s.side||autoSide(s,i))):"",cards=k||deck.kb?[]:cardList(Object.assign({},s,{side:sideU})),n=cards.length,mb=deck.author?"5.2cqw":"2.4cqw";
+  const side=sideU?(deck.kb?`<div class="dr-side kbs"><div class="dr-card" style="height:100%"><img class="kbb" src="${esc(sideU)}" alt="" crossorigin="anonymous"><img class="kbf" src="${esc(sideU)}" alt="" crossorigin="anonymous" onerror="this.closest('.dr-side').remove()"></div></div>`
+    :`<div class="dr-side"><div class="dr-card" style="height:100%"><img src="${esc(sideU)}" alt="" crossorigin="anonymous" onerror="this.parentNode.remove()"></div></div>`):"";
   let main;
   if(n>=4&&i%3===1){const cols=n>4?3:2;
     main=`<div class="dr-main" style="bottom:${mb}">${box("flex:none;width:50%")}<div class="dr-cards" style="flex:1;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr">${cards.slice(0,6).map((c,j)=>darsCard(s,i,c,j)).join("")}</div></div>`}
   else if(n){main=`<div class="dr-main" style="bottom:${k?mb:"2.4cqw"};flex-direction:column"><div style="flex:1;min-height:0;display:flex;gap:2cqw">${box("flex:none;width:"+(side?"62%":"66%"))}${side}</div>
       <div class="dr-cards" style="height:30%;flex:none;width:${deck.author?"calc(100% - 20cqw)":"100%"};grid-template-columns:repeat(${Math.min(n,4)},1fr)">${cards.slice(0,4).map((c,j)=>darsCard(s,i,c,j)).join("")}</div></div>`}
-  else main=`<div class="dr-main" style="bottom:${mb}">${box(k||!side?"flex:1":"flex:none;width:66%")}${side}</div>`;
+  else main=`<div class="dr-main" style="bottom:${mb}">${box(k||!side?"flex:1":deck.kb?"flex:none;width:62%":"flex:none;width:66%")}${side}</div>`;
   return `<div class="slide dr" style="${vars}">${bgL}<div class="dr-shade"></div>${head}${main}${auth}</div>`}
 
 /* ---------- matndagi nomlar bo'yicha rasm kartochkalari ---------- */
@@ -4093,8 +4099,8 @@ const UZ_IC=['<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2
 const UZ_COL=["#1b1f7a","#c62828","#1b1f7a","#1b7a2b"];
 function uzBadge(i){return `<div class="uz-bdg"><svg class="uz-wg" viewBox="0 0 120 50"><g fill="#ffc531" stroke="#a86a00" stroke-width="1.2"><path d="M0 12h40l-4 6H4z"/><path d="M6 22h34l-4 6H10z"/><path d="M12 32h28l-4 6H16z"/><path d="M120 12H80l4 6h32z"/><path d="M114 22H80l4 6h26z"/><path d="M108 32H80l4 6h20z"/></g></svg><b>${String(i+1).padStart(2,"0")}</b></div>`}
 function uzTwo(t){const w=String(t||"").toUpperCase().split(/\s+/).filter(Boolean),k=Math.ceil(w.length/2);return w.length<2?`<span>${esc(w.join(" "))}</span>`:`<span>${esc(w.slice(0,k).join(" "))}</span> <em>${esc(w.slice(k).join(" "))}</em>`}
-function uzImg(u,cls){return u?`<div class="uz-ph ${cls||""}"><img src="${esc(u)}" alt="" crossorigin="anonymous" loading="lazy" onerror="this.parentNode.classList.add('uz-noim');this.remove()"></div>`:""}
-function uzPics(s,i){const im=imgs(s),pool=deck.pool||[];let a=im.slice(0,2);
+function uzImg(u,cls){return u?`<div class="uz-ph ${cls||""}${deck.kb?" kbs":""}">${deck.kb?`<img class="kbb" src="${esc(u)}" alt="" crossorigin="anonymous">`:""}<img${deck.kb?' class="kbf"':""} src="${esc(u)}" alt="" crossorigin="anonymous" loading="lazy" onerror="this.parentNode.classList.add('uz-noim');this.remove()"></div>`:""}
+function uzPics(s,i){const im=imgs(s),pool=deck.pool||[];if(deck.kb)return s.noimg?[]:im.slice(0,1);let a=im.slice(0,2);
   if(!s.noimg&&pool.length&&a.length<2&&(s.bullets||[]).join(" ").length>260){const x=pool[(i*3+1)%pool.length];if(x&&!a.includes(x))a.push(x)}
   if(!s.noimg&&!a.length&&pool.length)a=[pool[i%pool.length]];return s.noimg?[]:a}
 function ustozHTML(s,i){
@@ -4106,14 +4112,14 @@ function ustozHTML(s,i){
       ${pool.length>1?`<div class="uz-cvs">${pool.slice(1,4).map(u=>uzImg(u,"uz-sm")).join("")}</div>`:""}</div>`}
   const head=`<div class="uz-hd"><i>${UZ_BOOK}</i><div class="uz-ht">${uzTwo(T)}</div></div>${uzBadge(i)}`;
   if(s.kind==="reja"){const B=(s.bullets||[]).slice(0,8),pic=uzPics(s,i)[0];
-    return `<div class="slide uz" style="${vars}"><div class="uz-frm"></div>${head}
+    return `<div class="slide uz${deck.kb?" kb":""}" style="${vars}"><div class="uz-frm"></div>${head}
       <div class="uz-bd"><div class="uz-rj fit${pic?"":" uz-full"}"><div class="uz-pill uz-gold">REJA:</div>${B.map((b,k)=>`<div class="uz-ri"><b>${k+1}</b><div contenteditable data-i="${i}" data-k="${k}">${esc(String(b).replace(/^\d+[.)]\s*/,""))}</div></div>`).join("")}</div>
       ${pic?`<div class="uz-pics">${uzImg(pic,"uz-big")}</div>`:""}</div></div>`}
   const isX=s.kind==="xulosa",isR=s.kind==="refs",pics=isR?[]:uzPics(s,i);
-  const lbl=isX?"XULOSA":isR?"FOYDALANILGAN ADABIYOTLAR":String(s.title||"").toUpperCase();
+  const lbl=isX?"XULOSA":isR?"FOYDALANILGAN ADABIYOTLAR":String(deck.kb?String(s.title||"").replace(/^\d+[.)]\s*/,""):s.title||"").toUpperCase();
   const body=(s.bullets||[]).map((b,k)=>`<p contenteditable data-i="${i}" data-k="${k}" style="color:${isR?"#1b1f7a":UZ_COL[k%UZ_COL.length]}">${isR?(k+1)+". ":""}${hl(b)}</p>`).join("");
-  return `<div class="slide uz" style="${vars}"><div class="uz-frm"></div>${head}
-    <div class="uz-bd"><div class="uz-card fit${pics.length?"":" uz-full"}"><div class="uz-lb"><i>${UZ_IC[i%UZ_IC.length]}</i><span contenteditable data-i="${i}" data-f="title">${esc(lbl)}</span></div><div class="uz-tx">${body}</div></div>
+  return `<div class="slide uz${deck.kb?" kb":""}" style="${vars}"><div class="uz-frm"></div>${head}
+    <div class="uz-bd"><div class="uz-card fit${pics.length?"":" uz-full"}${deck.kb?" kb":""}"><div class="uz-lb"><i>${UZ_IC[i%UZ_IC.length]}</i><span contenteditable data-i="${i}" data-f="title">${esc(lbl)}</span></div><div class="uz-tx">${body}</div></div>
     ${pics.length?`<div class="uz-pics${pics.length>1?" uz-two":""}">${pics.map(u=>uzImg(u,pics.length>1?"":"uz-big")).join("")}</div>`:""}</div></div>`}
 
 /* ---- «O'qituvchilar uchun» bo'limi: savollar bittadan ---- */
@@ -4218,8 +4224,12 @@ function fit(el){if(!el||!el.getClientRects().length||el.clientWidth<40)return; 
     const lim=b=>{const cs=getComputedStyle(b),R=b.getBoundingClientRect();return R.bottom-(parseFloat(cs.borderBottomWidth)||0)-(parseFloat(cs.paddingBottom)||0)*.5};
     const over=()=>boxes.some(b=>{if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1)return true;
       const L=lim(b);for(const t of b.querySelectorAll("[contenteditable],.tx")){rg.selectNodeContents(t);const r=rg.getBoundingClientRect();if(r.height&&r.bottom>L+.5)return true}return false});
-    let lo=.3,hi=1.9;for(let n=0;n<11;n++){const m=(lo+hi)/2;el.style.setProperty("--k",m.toFixed(3));if(over())hi=m;else lo=m}
-    fitUni(el,lo*.95)}
+    const srch=()=>{let lo=.3,hi=1.9;for(let n=0;n<11;n++){const m=(lo+hi)/2;el.style.setProperty("--k",m.toFixed(3));if(over())hi=m;else lo=m}return lo};
+    let lo=srch();
+    // matn eng kichik harfda ham sig'masa — yon rasm olib tashlanadi, matn butun kenglikka yoyiladi (gap kesilmaydi)
+    if(lo<.5&&deck.kb){const sd=el.querySelector(".dr-side,.uz-pics");if(sd&&sd.style.display!=="none"){sd.style.display="none";const bw=sd.parentElement&&sd.parentElement.querySelector(".dr-boxw,.uz-card");if(bw){bw.style.width="auto";bw.style.flex="1 1 auto"}lo=srch()}}
+    fitUni(el,lo*.95);
+    if(deck.kb){let k=parseFloat(el.style.getPropertyValue("--k"))||lo;for(let g=0;g<14&&over()&&k>.2;g++){k*=.94;el.style.setProperty("--k",k.toFixed(3))}}}
   fitTtl(el)}
 // sarlavhalar «…» bilan kesilmasin: sig'maguncha harf kichrayadi
 function fitTtl(el){el.querySelectorAll(".dr-hd>span,.sh-ttl>span,.dr-tab,.tp-hd>span").forEach(t=>{["--tk","display","-webkit-line-clamp","overflow"].forEach(x=>t.style.removeProperty(x));
@@ -5698,7 +5708,13 @@ body.wz-hide .panel.wz,body.wz-kb .panel.wz{padding-bottom:24px}
   new MutationObserver(function(){if(ON&&P&&S[i]&&(S[i].dz||S[i].end)&&document.body.dataset.scr==='create')ko()}).observe(document.body,{attributes:true,attributeFilter:['data-scr']});
   if(!kir()){var n=0,t=setInterval(function(){if(kir()||++n>60)clearInterval(t)},250)}
 }catch(e){}})();</script>
-<style id="uzCss">.dr-tab.kb{position:relative!important;top:auto!important;left:auto!important;align-self:flex-start;margin:0 0 .9cqw 5.2cqw;max-width:calc(100% - 5.2cqw)!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;font-size:2cqw!important;padding:.7cqw 2.2cqw}
+<style id="uzCss">
+.uz-ph.kbs{position:relative}.uz-ph.kbs img{position:absolute;inset:0}.uz-ph.kbs img.kbb{object-fit:cover;filter:blur(1.2cqw) brightness(.85);transform:scale(1.15)}.uz-ph.kbs img.kbf{object-fit:contain}
+.uz-card.kb{padding-top:1.3cqw;display:flex;flex-direction:column}.uz-card.kb .uz-lb{position:relative;left:auto;top:auto;right:auto;margin:0 0 1cqw;flex:none}.uz-card.kb .uz-lb span{white-space:normal;overflow:visible;text-overflow:clip}
+.slide.uz.kb .uz-ht{white-space:normal;font-size:2.1cqw;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+.dr-side.kbs .dr-card,.sh-pic.kbs{background:#fff}.sh-pic.kbs img{position:absolute;inset:0}.sh-pic.kbs img.kbb,.dr-side.kbs img.kbb{object-fit:cover;filter:blur(1.2cqw) brightness(.85);transform:scale(1.15)!important;animation:none!important}.sh-pic.kbs img.kbf,.dr-side.kbs img.kbf{object-fit:contain!important;animation:none!important;transform:none!important}
+.dr-tab.kb{position:relative!important;top:auto!important;left:auto!important;align-self:flex-start;margin:0 0 .9cqw 5.2cqw;max-width:calc(100% - 5.2cqw)!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;font-size:2cqw!important;padding:.7cqw 2.2cqw}
 .sh-pic{position:absolute;z-index:3;border-radius:3cqw;overflow:hidden;border:.35cqw solid var(--sa,#f2c230);box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.3);background:#fff}.sh-pic img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* ===== 👩‍🏫 Ustoz dizayni ===== */
