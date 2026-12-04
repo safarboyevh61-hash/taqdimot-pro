@@ -3060,7 +3060,7 @@ function kbTaqsim(pl,all,topic){const top=new Set(kbStems(topic)),cnt={};pl.forE
   const SC=all.map((t,i)=>{const L=LA[i];let best=-1,bv=0;keys.forEach((ks,k)=>{let v=0;ks.forEach(w=>{if(L.includes(w))v+=w.length>=6?2:1});
       const hd=low(pl[k].title).replace(/^\d+[.)]\s*/,"").slice(0,40);if(hd.length>8&&L.includes(hd))v+=6;if(v>bv){bv=v;best=k}});return{best,bv}});
   all.forEach((t,i)=>{const {best,bv}=SC[i],nx=SC[i+1]||{best:-1,bv:0};
-    if(best>=0&&(bv>=6||(bv>=3&&best!==cur)||(bv>=1&&best!==cur&&nx.best===best&&nx.bv>=3)))cur=best;pl[cur].sents.push(t)});
+    if(!/^\s*[-–•]/.test(t)&&best>=0&&(bv>=6||(bv>=3&&best!==cur)||(bv>=2&&best!==cur&&/:\s*[-–]?\s*$|:\s*[-–]\s/.test(t))||(bv>=1&&best!==cur&&nx.best===best&&nx.bv>=3)))cur=best;pl[cur].sents.push(t)});
   pl.forEach((p,k)=>{if(!p.sents.length){const d=pl.reduce((a,x,j)=>x.sents.length>pl[a].sents.length?j:a,0);const h=Math.floor(pl[d].sents.length/2);if(h>0){p.sents=pl[d].sents.splice(h)}}});
   return pl}
 function kbTitles(gs,topic){const used=new Set(),out=[];
@@ -3080,7 +3080,7 @@ function kitobmi(t){if(window.__uzKB)return true;const L=String(t||"").split("\n
 // PDF'dan nusxalashda buzilgan o'zbekcha harflarni tiklash (o4qitish → o'qitish, ulaming → ularning, boiadi → bo'ladi …)
 function kbImlo(t){const A="'";let x=String(t||"");x=x.replace(/(^|[\s.!?])0\s?['‘’`´ʻʼ]\s?(?=[a-z])/g,"$1O"+A);
   x=x.replace(/[\uE000-\uF8FF]/g,"o"+A).replace(/(^|[.!?]\s+)o'(?=[a-z])/g,(m,a)=>a+"O"+A); // PDF shriftidagi maxsus belgi = «o'»
-  x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/\b([oOgG]) '(?=[a-z])/g,"$1"+A).replace(/\b([oO])c(?=q)/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
+  x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/\b([oOgG]) '(?=[a-z])/g,"$1"+A).replace(/\b([oO])c(?=q)/g,"$1"+A).replace(/([oOgG])6(?=[a-z])/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
   x=x.replace(/(^|[^a-zA-Z])[ĨŬЎ](?=[a-z])/g,"$1O"+A).replace(/[ĨĩŬŭўЎ]/g,"o"+A);
   x=x.replace(/\b([oO])\s(qit|quv|qish|qi[sl]|rgan|rna|z\b|zi|zin|zg|zbek|zlashtir|tkaz|tgan|tish|tadi|sim|sha|ng\b|ngga|rta|yin|lka|lcha)/g,"$1"+A+"$2");
   x=x.replace(/\b(b|t|k|q|y|s|j|ko|to)o\s(l|r|y|z|q|g|sh|ng|t)([a-z]{1,})/g,(m,a,b,c)=>a+"o"+A+b+c);
@@ -3092,7 +3092,7 @@ function kbImlo(t){const A="'";let x=String(t||"");x=x.replace(/(^|[\s.!?])0\s?[
   x=x.replace(/\b([a-z]{4,})(va)\s/g,(m,a,b)=>/(lar|lari|ni|ga|da|dan)$/.test(a)?a+" va ":m);
   x=x.replace(/\b([Hh])usus/g,(m,h)=>(h==="H"?"X":"x")+"usus").replace(/\bqonunyat/g,"qonuniyat");
   // skanerda tushib qolgan «o'» — so'z boshidagi ma'lum o'zaklar
-  const KBO=[["byicha","bo'yicha"],["bylab","bo'ylab"],["sngra","so'ngra"],["sng","so'ng"],["ynalish","yo'nalish"],["ynal","yo'nal"],["zgartir","o'zgartir"],["zgar","o'zgar"],["quvchi","o'quvchi"],["qituvchi","o'qituvchi"],["krsat","ko'rsat"],["tg'?ri","to'g'ri"],["rmon","o'rmon"],["dkon","do'kon"],["chpi","cho'pi"],["qyg","qo'yg"],["qyish","qo'yish"],["yl(?=(?:ni|ga|da|dan|i|lar|larni|ning)?\\b)","yo'l"],["blgan","bo'lgan"],["bladi","bo'ladi"],["blib","bo'lib"],["blsa","bo'lsa"],["blish","bo'lish"],["krish","ko'rish"],["tayotgan","o'tayotgan"],["rganish","o'rganish"],["rgan","o'rgan"],["lcha","o'lcha"],["lchov","o'lchov"],["rta(?=[a-z]*\\b)","o'rta"],["Awal","Avval"],["qoilash","qo'llash"],["qoilan","qo'llan"],["oikaz","o'tkaz"],["oiqit","o'qit"],["oiquv","o'quv"]];
+  const KBO=[["byicha","bo'yicha"],["bylab","bo'ylab"],["sngra","so'ngra"],["sng","so'ng"],["ynalish","yo'nalish"],["ynal","yo'nal"],["zgartir","o'zgartir"],["zgar","o'zgar"],["quvchi","o'quvchi"],["qituvchi","o'qituvchi"],["krsat","ko'rsat"],["tg'?ri","to'g'ri"],["rmon","o'rmon"],["dkon","do'kon"],["chpi","cho'pi"],["qyg","qo'yg"],["qyish","qo'yish"],["yl(?=(?:ni|ga|da|dan|i|lar|larni|ning)?\\b)","yo'l"],["blgan","bo'lgan"],["bladi","bo'ladi"],["blib","bo'lib"],["blsa","bo'lsa"],["blish","bo'lish"],["krish","ko'rish"],["tayotgan","o'tayotgan"],["rganish","o'rganish"],["rgan","o'rgan"],["lcha","o'lcha"],["lchov","o'lchov"],["rta(?=[a-z]*\\b)","o'rta"],["Awal","Avval"],["qoilash","qo'llash"],["qoilan","qo'llan"],["oikaz","o'tkaz"],["oiqit","o'qit"],["oiquv","o'quv"],["boiajak","bo'lajak"],["bogiiq","bog'liq"],["bogia","bog'la"]];
   KBO.forEach(([a,b])=>{x=x.replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a,"g"),b).replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a.charAt(0).toUpperCase()+a.slice(1),"g"),b.charAt(0).toUpperCase()+b.slice(1))});
   x=x.replace(/(?<![A-Za-z'])ng (va|tomon)/g,"o'ng $1");
   x=x.replace(/\s{2,}/g," ");return x}
@@ -3114,7 +3114,7 @@ function kitobTozala(t){t=kbImlo(t);let L=String(t||"").replace(/\r/g,"").split(
     if(p&&/[a-zа-яўқғҳ‘'ʻ]-$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ]/.test(x)){R[R.length-1]=p.slice(0,-1)+x;return}
     if(p&&!/[.!?:;]$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ(«"0-9]/.test(x)){R[R.length-1]=p+" "+x;return}
     R.push(x)});
-  return R.join("\n").replace(/^\s*\d{1,2}[.)]\s+(?=[A-ZА-ЯЎҚҒҲ])/gm,"").replace(/([.!?:])\s+\d{1,3}[.)](?=\s+[A-ZА-ЯЎҚҒҲ]|\s*$)/gm,"$1").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/([a-zа-яўқғҳ‘'ʻ)]{2}[.!?;])([A-ZА-ЯЎҚҒҲ])/g,"$1 $2").replace(/\n{3,}/g,"\n\n").trim()}
+  return R.join("\n").replace(/;(?=[^\s\d])/g,"; ").replace(/:-\s*/g,": - ").replace(/\b(\w+) \1\b/g,"$1").replace(/^\s*\d{1,2}[.)]\s+(?=[A-ZА-ЯЎҚҒҲ])/gm,"").replace(/([.!?:])\s+\d{1,3}[.)](?=\s+[A-ZА-ЯЎҚҒҲ]|\s*$)/gm,"$1").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/([a-zа-яўқғҳ‘'ʻ)]{2}[.!?;])([A-ZА-ЯЎҚҒҲ])/g,"$1 $2").replace(/\n{3,}/g,"\n\n").trim()}
 async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(topic)&&jumaBugun()&&!window.TP_TOK){setStatus("📅 Bugun Juma ekanini tekshiryapman…");await tpVaqtTekshir(9000)}if(!canCreate(topic)){needCode();return}
   CH=design().fam==="ustoz"?{n:4,len:470}:design().fam==="dars"?{n:4,len:560}:{n:5,len:640};const t=$("#manual").value.trim();if(!t){setStatus("Avval PDF, skrinshot yoki matn orqali ma'lumot bering.",true);return}
   if(!xrCheck())return;
@@ -3175,8 +3175,8 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
       const L=M.length,off=Math.max(1,Math.ceil(L/2));ct.forEach((x,j)=>{const u=M[j%L];x.imgs=[u];x.side=u;x.noimg=false;const h=L>1?M[(j+off)%L]:null;x.hpic=h&&h!==u?h:null});myP=L;pool=[]}
     else if(MO){mineClear(r.slides);placed=putSrc();myP=placeMyImgs(r.slides);mineGaps(r.slides);pool=MY_IMGS.map(z=>z.url).concat(SRC_IMGS.map(z=>z.url))}
     else{placed=putSrc();if(placed)pool=SRC_IMGS.map(z=>z.url).concat(pool);myP=placeMyImgs(r.slides);if(myP)pool=MY_IMGS.map(z=>z.url).concat(pool)}
-    if(MO||!pool.length)qRefill(r.slides,U0,topic||title);r.slides.forEach(x=>{delete x._ancs});if(xs2)r.slides=xrSet(r.slides,xs2,null);
-    deck=Object.assign(deck,{title,slides:r.slides,sources:[],pool,jonli:false,vids:{},mineOnly:MO});save();render();consumeCredit(topic);
+    if(!KB&&(MO||!pool.length))qRefill(r.slides,U0,topic||title);r.slides.forEach(x=>{delete x._ancs});if(xs2)r.slides=xrSet(r.slides,xs2,null);
+    deck=Object.assign(deck,{title,slides:r.slides,sources:[],pool,jonli:false,vids:{},mineOnly:MO,kbImgs:KB?(MO&&!QM.marks.length?MY_IMGS.map(z=>z.url):[...new Set(r.slides.flatMap(x=>x.type==="content"&&!x.kind?[x.side,x.hpic]:[]).filter(Boolean))]):null});save();render();consumeCredit(topic);
     const S=r.slides.length,msg=[`Tayyor: ${S} ta slayd`+(FC.cut?` — ${n} betga sig'ishi uchun matndan mavzuga oid eng muhim gaplar tanlandi (to'liq matnga taxminan ${FC.T+fixed} bet kerak edi)`:" — matningiz to'liq kiritildi")];if(note)msg.push(note);
     msg.push(own.x?"xulosa — o'zingiz yozgan":D.x.length?"xulosa — matningizdagi":"xulosa — matningizdan");
     msg.push(rsFrom==="own"?`adabiyotlar — o'zingiz yozgan (${rs.length} ta)`:rsFrom==="text"?`adabiyotlar — matningizdagi (${rs.length} ta)`:rs.length?`adabiyotlar — faqat shu mavzuga oid (${rs.length} ta)`:"mavzuga aniq mos adabiyot topilmadi — «Foydalanilgan adabiyotlar»da «✍️ O'zim yozaman»ni tanlab yozing");
@@ -4049,7 +4049,7 @@ function darsHTML0(s,i){
   const k=s.kind,auth=deck.author?`<div class="dr-auth"><span><i>Tayyorladi:</i> ${esc(deck.author)}</span></div>`:"";
   const head=`<div class="dr-hd" style="${hdStyle(i)}"><div class="dr-ic">${ICO.book}</div><span>${twoToneHd(deck.title||s.title)}</span></div>${WINGS(i+1)}`;
   const txt=k==="refs"?'<div style="padding:1.8cqw 0 0 2.6cqw">'+s.bullets.map((t,j)=>`<div style="text-indent:0;font-size:calc(2cqw*var(--k));color:#1a3ba0;margin-bottom:.8cqw;overflow-wrap:anywhere"><span style="color:#e3241b">${j+1+(s.start||0)}.</span> <span contenteditable data-i="${i}" data-k="${j}">${esc(t)}</span></div>`).join("")+'</div>'
-    :s.bullets.map((t,j)=>`<span contenteditable data-i="${i}" data-k="${j}">${colorize(t,j)}</span>`).join(" ");
+    :s.bullets.map((t,j)=>`${deck.kb&&j&&/^\s*[-–•]/.test(t)?"<br>":""}<span contenteditable data-i="${i}" data-k="${j}">${colorize(t,j)}</span>`).join(" ");
   const box=(w)=>`<div class="dr-boxw" style="${w}"><div class="dr-bi">${k==="refs"?ICO.cap:iconFor(s.title,i)}</div><div class="dr-tab${deck.kb?" kb":""}" contenteditable data-i="${i}" data-f="title">${esc(deck.kb?String(s.title).replace(/^\d+[.)]\s*/,""):s.title)}</div><div class="dr-box fit"><div class="dr-txt">${txt}</div></div></div>`;
   const sideU=!k?(deck.kb?(s.side||""):(s.side||autoSide(s,i))):"",cards=k||deck.kb?[]:cardList(Object.assign({},s,{side:sideU})),n=cards.length,mb=deck.author?"5.2cqw":"2.4cqw";
   const side=sideU?(deck.kb?`<div class="dr-side kbs"><div class="dr-card" style="height:100%"><img class="kbb" src="${esc(sideU)}" alt="" crossorigin="anonymous"><img class="kbf" src="${esc(sideU)}" alt="" crossorigin="anonymous" onerror="this.closest('.dr-side').remove()"></div></div>`
@@ -4291,7 +4291,7 @@ function kbOver(el){return [...el.querySelectorAll(".fit")].some(b=>b.scrollHeig
 function kbSplitAt(el,i){const s=deck.slides[i];if(!deck.kb||!el||!s||s.type!=="content"||s.kind||!(s.bullets||[]).length)return false;
   if(!el.getClientRects().length||el.clientWidth<40)return false;
   const k0=el.style.getPropertyValue("--k");el.style.setProperty("--k",String(KB_KMIN));const ov=kbOver(el);el.style.setProperty("--k",k0);
-  if(!ov||s.bullets.length<2)return false;
+  if(!ov)return false;if(s.bullets.length<2){const pc=kbCut(s.bullets[0]);if(pc.length<2)return false;s.bullets=pc}
   const b=s.bullets.pop();const nx=deck.slides[i+1];
   if(nx&&nx.type==="content"&&!nx.kind&&nx.title===s.title&&(nx.bullets||[]).length)nx.bullets.unshift(b);
   else{const u=(s.imgs||[])[0]||null;deck.slides.splice(i+1,0,{type:"content",title:s.title,bullets:[b],imgs:u?[u]:[],side:u,noimg:!u,hpic:s.hpic||null})}
@@ -4299,11 +4299,21 @@ function kbSplitAt(el,i){const s=deck.slides[i];if(!deck.kb||!el||!s||s.type!=="
 function kbMeasure(){let m=document.getElementById("kbMeas");if(!m){m=document.createElement("div");m.id="kbMeas";m.style.cssText="position:fixed;left:-12000px;top:0;width:960px;visibility:hidden;pointer-events:none;z-index:-1";document.body.appendChild(m)}return m}
 function kbFits(s,i){const m=kbMeasure();m.innerHTML=slideHTML(s,i);const el=m.querySelector(".slide");if(!el)return true;el.style.setProperty("--k",String(KB_KMIN));return !kbOver(el)}
 // har bir betni nuqtagacha to'ldirish: sig'maganini keyingi betga, bo'sh joy qolsa — keyingi betdan gap olib kelinadi
+// juda uzun gap: avval «;» va «:» joyidan, bo'lmasa vergul joyidan bo'linadi — har bo'lak nuqta (yoki ; :) bilan tugaydi
+function kbCut(t){t=String(t||"");let p=t.split(/(?<=[;:])\s+(?=\S)/).filter(Boolean);if(p.length>1)return p;
+  const c=t.split(/(?<=,)\s+(?=\S)/);if(c.length<2)return[t];const out=[];let cur="";const half=t.length/2;
+  for(const x of c){if(cur&&cur.length>=half*.8&&!out.length){out.push(cur);cur=x}else cur=cur?cur+" "+x:x}if(cur)out.push(cur);
+  if(out.length<2)return[t];out[0]=out[0].replace(/,\s*$/,".");out[1]=out[1].charAt(0).toUpperCase()+out[1].slice(1);return out}
+function kbImgMix(S){const ct=S.filter(x=>x.type==="content"&&!x.kind),L=deck.kbImgs&&deck.kbImgs.length?deck.kbImgs.slice():[...new Set(ct.flatMap(x=>[x.side,(x.imgs||[])[0],x.hpic]).filter(Boolean))];if(!L.length)return;
+  const off=Math.max(1,Math.ceil(L.length/2));ct.forEach((x,j)=>{const u=L[j%L.length];x.imgs=[u];x.side=u;x.noimg=false;const h=L.length>1?L[(j+off)%L.length]:null;x.hpic=h&&h!==u?h:null})}
 function kbReflow(){if(!deck.kb||window._kbRf>3)return;const S=deck.slides,same=(a,b)=>a&&a.type==="content"&&!a.kind&&a.title===b.title;let ch=false;
-  try{for(let i=0;i<S.length;i++){const s=S[i];if(s.type!=="content"||s.kind||!(s.bullets||[]).length)continue;let g=0;
-    while(s.bullets.length>1&&g++<25&&!kbFits(s,i)){const b=s.bullets.pop(),nx=S[i+1];if(same(nx,s))nx.bullets.unshift(b);else{const u=(s.imgs||[])[0]||null;S.splice(i+1,0,{type:"content",title:s.title,bullets:[b],imgs:u?[u]:[],side:u,noimg:!u,hpic:s.hpic||null})}ch=true}
+  try{S.forEach(s=>{if(s.type==="content"&&!s.kind&&(s.bullets||[]).some(b=>b.length>320)){const nb=s.bullets.flatMap(b=>b.length>320?kbCut(b):[b]);if(nb.length!==s.bullets.length){s.bullets=nb;ch=true}}});
+    for(let i=0;i<S.length;i++){const s=S[i];if(s.type!=="content"||s.kind||!(s.bullets||[]).length)continue;let g=0;
+    while(g++<30&&!kbFits(s,i)){if(s.bullets.length<2){const pc=kbCut(s.bullets[0]);if(pc.length<2)break;s.bullets=pc;ch=true;continue}
+      const b=s.bullets.pop(),nx=S[i+1];if(same(nx,s))nx.bullets.unshift(b);else S.splice(i+1,0,{type:"content",title:s.title,bullets:[b],imgs:[],side:null,hpic:null});ch=true}
     g=0;while(g++<25){const nx=S[i+1];if(!same(nx,s)||!(nx.bullets||[]).length)break;s.bullets.push(nx.bullets.shift());
-      if(!kbFits(s,i)){nx.bullets.unshift(s.bullets.pop());break}ch=true;if(!nx.bullets.length)S.splice(i+1,1)}}}catch(_){}
+      if(!kbFits(s,i)){nx.bullets.unshift(s.bullets.pop());break}ch=true;if(!nx.bullets.length)S.splice(i+1,1)}}
+    if(ch)kbImgMix(S)}catch(_){}
   try{kbMeasure().innerHTML=""}catch(_){}
   if(ch){window._kbRf++;save();render()}}
 function render(){
