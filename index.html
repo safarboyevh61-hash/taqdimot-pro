@@ -3080,7 +3080,7 @@ function kitobmi(t){if(window.__uzKB)return true;const L=String(t||"").split("\n
 // PDF'dan nusxalashda buzilgan o'zbekcha harflarni tiklash (o4qitish → o'qitish, ulaming → ularning, boiadi → bo'ladi …)
 function kbImlo(t){const A="'";let x=String(t||"");x=x.replace(/(^|[\s.!?])0\s?['‘’`´ʻʼ]\s?(?=[a-z])/g,"$1O"+A);
   x=x.replace(/[\uE000-\uF8FF]/g,"o"+A).replace(/(^|[.!?]\s+)o'(?=[a-z])/g,(m,a)=>a+"O"+A); // PDF shriftidagi maxsus belgi = «o'»
-  x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
+  x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/\b([oOgG]) '(?=[a-z])/g,"$1"+A).replace(/\b([oO])c(?=q)/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
   x=x.replace(/(^|[^a-zA-Z])[ĨŬЎ](?=[a-z])/g,"$1O"+A).replace(/[ĨĩŬŭўЎ]/g,"o"+A);
   x=x.replace(/\b([oO])\s(qit|quv|qish|qi[sl]|rgan|rna|z\b|zi|zin|zg|zbek|zlashtir|tkaz|tgan|tish|tadi|sim|sha|ng\b|ngga|rta|yin|lka|lcha)/g,"$1"+A+"$2");
   x=x.replace(/\b(b|t|k|q|y|s|j|ko|to)o\s(l|r|y|z|q|g|sh|ng|t)([a-z]{1,})/g,(m,a,b,c)=>a+"o"+A+b+c);
@@ -3088,10 +3088,11 @@ function kbImlo(t){const A="'";let x=String(t||"");x=x.replace(/(^|[\s.!?])0\s?[
   x=x.replace(/\bma(i|l)umot/g,"ma"+A+"lumot").replace(/\bta(i|l)lim\b/g,"ta"+A+"lim");
   x=x.replace(/\bula(mi|ming|mga|mda|mdan|mni)\b/g,(m,b)=>"ular"+b.replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan"));
   x=x.replace(/([a-z]{2})la(mi|ming|mini|miz|mizni|mga|mda|mdan|mning)\b/g,(m,a,b)=>a+"lar"+b.replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan").replace(/^nning$/,"ning"));
+  x=x.replace(/([a-z'])\s+la(mi|ming|mga|mda|mdan|mni|r|ri|rni|rning|rga|rda)\b/g,(m,a,b)=>a+"lar"+b.replace(/^r/,"").replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan").replace(/^nning$/,"ning"));
   x=x.replace(/\b([a-z]{4,})(va)\s/g,(m,a,b)=>/(lar|lari|ni|ga|da|dan)$/.test(a)?a+" va ":m);
   x=x.replace(/\b([Hh])usus/g,(m,h)=>(h==="H"?"X":"x")+"usus").replace(/\bqonunyat/g,"qonuniyat");
   // skanerda tushib qolgan «o'» — so'z boshidagi ma'lum o'zaklar
-  const KBO=[["byicha","bo'yicha"],["bylab","bo'ylab"],["sngra","so'ngra"],["sng","so'ng"],["ynalish","yo'nalish"],["ynal","yo'nal"],["zgartir","o'zgartir"],["zgar","o'zgar"],["quvchi","o'quvchi"],["qituvchi","o'qituvchi"],["krsat","ko'rsat"],["tg'?ri","to'g'ri"],["rmon","o'rmon"],["dkon","do'kon"],["chpi","cho'pi"],["qyg","qo'yg"],["qyish","qo'yish"],["yl(?=(?:ni|ga|da|dan|i|lar|larni|ning)?\\b)","yo'l"],["blgan","bo'lgan"],["bladi","bo'ladi"],["blib","bo'lib"],["blsa","bo'lsa"],["blish","bo'lish"],["krish","ko'rish"],["tayotgan","o'tayotgan"],["rganish","o'rganish"],["rgan","o'rgan"],["lcha","o'lcha"],["lchov","o'lchov"],["rta(?=[a-z]*\\b)","o'rta"],["Awal","Avval"]];
+  const KBO=[["byicha","bo'yicha"],["bylab","bo'ylab"],["sngra","so'ngra"],["sng","so'ng"],["ynalish","yo'nalish"],["ynal","yo'nal"],["zgartir","o'zgartir"],["zgar","o'zgar"],["quvchi","o'quvchi"],["qituvchi","o'qituvchi"],["krsat","ko'rsat"],["tg'?ri","to'g'ri"],["rmon","o'rmon"],["dkon","do'kon"],["chpi","cho'pi"],["qyg","qo'yg"],["qyish","qo'yish"],["yl(?=(?:ni|ga|da|dan|i|lar|larni|ning)?\\b)","yo'l"],["blgan","bo'lgan"],["bladi","bo'ladi"],["blib","bo'lib"],["blsa","bo'lsa"],["blish","bo'lish"],["krish","ko'rish"],["tayotgan","o'tayotgan"],["rganish","o'rganish"],["rgan","o'rgan"],["lcha","o'lcha"],["lchov","o'lchov"],["rta(?=[a-z]*\\b)","o'rta"],["Awal","Avval"],["qoilash","qo'llash"],["qoilan","qo'llan"],["oikaz","o'tkaz"],["oiqit","o'qit"],["oiquv","o'quv"]];
   KBO.forEach(([a,b])=>{x=x.replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a,"g"),b).replace(new RegExp("(?<![A-Za-z'‘’ʻʼ])"+a.charAt(0).toUpperCase()+a.slice(1),"g"),b.charAt(0).toUpperCase()+b.slice(1))});
   x=x.replace(/(?<![A-Za-z'])ng (va|tomon)/g,"o'ng $1");
   x=x.replace(/\s{2,}/g," ");return x}
@@ -3154,7 +3155,7 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
     let xs2=xs;if(xs2&&!own.x&&chunk({sents:xs2}).length>1)xs2=qPick(xs2,1,"Xulosa",topic||title,[]);
     const nX=xs2?Math.max(1,chunk({sents:xs2}).length):1,nR=Math.ceil(rs.length/8),fixed=2+nX+nR;
     const U0=qUnits(pl).map(u=>({t:u.t,s:u.o.sents.slice()}));const CH0={...CH};
-    if(KB){const tot=pl.reduce((a,it)=>a+it.sents.concat(...(it.subs||[]).map(sb=>sb.sents)).join(" ").length,0),C=Math.max(1,n-fixed);CH.n=40;CH.all=true;CH.len=Math.min(640,Math.max(CH0.len*.8,Math.ceil(tot/C*1.08)))}
+    if(KB){const tot=pl.reduce((a,it)=>a+it.sents.concat(...(it.subs||[]).map(sb=>sb.sents)).join(" ").length,0),C=Math.max(1,n-fixed);CH.n=40;CH.all=true;CH.len=Math.min(900,Math.max(CH0.len*.8,Math.ceil(tot/C*1.08)))}
     const FC=KB?{cut:0,T:0,U:qUnits(pl).length}:qFitCount(pl,Math.max(1,n-fixed),topic||title,QM.marks);
     const nE=Math.max(n,FC.U+fixed)-(nX-1);
     const r=buildPlanSlides(title,pl.map(it=>({head:it.title,sents:it.sents.concat(...it.subs.map(sb=>sb.sents))})),pl,mode,pool,nE,[],rs);
@@ -4204,7 +4205,7 @@ function ustozHTML(s,i){
       try{const mx=document.getElementById("myMix");if(mx)mx.checked=false}catch(_){}window.__uzMy=MY_IMGS_GET().length>0;
       window.canCreate=()=>true;window.xrCheck=()=>true;window.consumeCredit=()=>{};
       if(window.apGo)apGo("create");
-      window.__uzKB=true;try{await fromText()}finally{window.__uzKB=false;window.__uzMy=false}
+      window._kbRf=0;window.__uzKB=true;try{await fromText()}finally{window.__uzKB=false;window.__uzMy=false}
       if(D.dz==="ustoz")deck.design="ustoz";deck.fan=D.f==="Boshqa fan"?"":D.f;save();render();
       setTimeout(()=>{try{document.getElementById("deck").scrollIntoView({behavior:"smooth",block:"start"})}catch(_){}},300);
     }catch(e){setStatus("Xatolik: "+(e&&e.message||e),true)}
@@ -4284,6 +4285,27 @@ function fitAll(root){root.querySelectorAll(".slide").forEach(fit)}
   document.addEventListener("load",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&!t.classList.contains("tp-bg")&&t.closest&&!t.closest("#stage")){const x=t.closest(".slide");if(x)need(x)}},true);
   if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>document.querySelectorAll("#deck .slide,#showSlot .slide").forEach(need));
 })();
+// 👩‍🏫 O'qituvchi rejimi: betga sig'magan oxirgi gap(lar) keyingi betga o'tadi — har bir betda faqat nuqtagacha to'liq gaplar qoladi
+const KB_KMIN=.5;window._kbRf=0;
+function kbOver(el){return [...el.querySelectorAll(".fit")].some(b=>b.scrollHeight>b.clientHeight+1)}
+function kbSplitAt(el,i){const s=deck.slides[i];if(!deck.kb||!el||!s||s.type!=="content"||s.kind||!(s.bullets||[]).length)return false;
+  if(!el.getClientRects().length||el.clientWidth<40)return false;
+  const k0=el.style.getPropertyValue("--k");el.style.setProperty("--k",String(KB_KMIN));const ov=kbOver(el);el.style.setProperty("--k",k0);
+  if(!ov||s.bullets.length<2)return false;
+  const b=s.bullets.pop();const nx=deck.slides[i+1];
+  if(nx&&nx.type==="content"&&!nx.kind&&nx.title===s.title&&(nx.bullets||[]).length)nx.bullets.unshift(b);
+  else{const u=(s.imgs||[])[0]||null;deck.slides.splice(i+1,0,{type:"content",title:s.title,bullets:[b],imgs:u?[u]:[],side:u,noimg:!u,hpic:s.hpic||null})}
+  return true}
+function kbMeasure(){let m=document.getElementById("kbMeas");if(!m){m=document.createElement("div");m.id="kbMeas";m.style.cssText="position:fixed;left:-12000px;top:0;width:960px;visibility:hidden;pointer-events:none;z-index:-1";document.body.appendChild(m)}return m}
+function kbFits(s,i){const m=kbMeasure();m.innerHTML=slideHTML(s,i);const el=m.querySelector(".slide");if(!el)return true;el.style.setProperty("--k",String(KB_KMIN));return !kbOver(el)}
+// har bir betni nuqtagacha to'ldirish: sig'maganini keyingi betga, bo'sh joy qolsa — keyingi betdan gap olib kelinadi
+function kbReflow(){if(!deck.kb||window._kbRf>3)return;const S=deck.slides,same=(a,b)=>a&&a.type==="content"&&!a.kind&&a.title===b.title;let ch=false;
+  try{for(let i=0;i<S.length;i++){const s=S[i];if(s.type!=="content"||s.kind||!(s.bullets||[]).length)continue;let g=0;
+    while(s.bullets.length>1&&g++<25&&!kbFits(s,i)){const b=s.bullets.pop(),nx=S[i+1];if(same(nx,s))nx.bullets.unshift(b);else{const u=(s.imgs||[])[0]||null;S.splice(i+1,0,{type:"content",title:s.title,bullets:[b],imgs:u?[u]:[],side:u,noimg:!u,hpic:s.hpic||null})}ch=true}
+    g=0;while(g++<25){const nx=S[i+1];if(!same(nx,s)||!(nx.bullets||[]).length)break;s.bullets.push(nx.bullets.shift());
+      if(!kbFits(s,i)){nx.bullets.unshift(s.bullets.pop());break}ch=true;if(!nx.bullets.length)S.splice(i+1,1)}}}catch(_){}
+  try{kbMeasure().innerHTML=""}catch(_){}
+  if(ch){window._kbRf++;save();render()}}
 function render(){
   const dk=$("#deck");$("#tools").hidden=!deck.slides.length;$("#dlBox").hidden=!deck.slides.length;
   $("#cText").value=custom.text;$("#ratio").value=deck.ratio;$("#weight").value=deck.weight;$("#bgmode").value=deck.bgmode||"photo";
@@ -4299,7 +4321,7 @@ function render(){
   const src=deck.sources||[];
   const cands=(deck.cands||[]).length?`<div style="margin-top:8px">Boshqa maqoladan yaratish: ${deck.cands.map(t=>`<button data-pick="${esc(t)}" style="padding:4px 10px;font-size:13px;margin:4px 4px 0 0">${esc(t)}</button>`).join("")}</div>`:"";
   $("#links").innerHTML=(src.length?`Manbalar: ${src.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join(" · ")} · <a href="https://www.google.com/search?q=${encodeURIComponent(deck.title)}" target="_blank" rel="noopener">Google'da batafsil</a>`:"")+cands;
-  fitLater(dk);
+  fitLater(dk);if(deck.kb)setTimeout(()=>{try{(document.fonts&&document.fonts.ready||Promise.resolve()).then(kbReflow)}catch(_){kbReflow()}},500);
 }
 document.addEventListener("input",e=>{const el=e.target.closest("[data-i]");if(!el||!el.isContentEditable)return;const s=deck.slides[+el.dataset.i];
   if(el.dataset.cap!==undefined){s.caps=s.caps||[];s.caps[+el.dataset.cap]=el.textContent.trim()}
@@ -4320,7 +4342,7 @@ document.addEventListener("click",e=>{const t=e.target.dataset;if(!t)return;
 $("#go").onclick=()=>generate();$("#fromText").onclick=fromText;$("#topic").addEventListener("keydown",e=>{if(e.key==="Enter")generate()});
 $("#addSlide").onclick=()=>{deck.slides.push({type:"content",title:"Yangi slayd",bullets:["Matn yozing"],imgs:[]});save();render();window.scrollTo(0,document.body.scrollHeight)};
 
-function showSlide(){showIdx=Math.max(0,Math.min(deck.slides.length-1,showIdx));$("#showSlot").innerHTML=slideHTML(deck.slides[showIdx],showIdx);requestAnimationFrame(()=>fitAll($("#showSlot")));setTimeout(()=>{try{fitAll($("#showSlot"))}catch(_){}},450)}
+function showSlide(){showIdx=Math.max(0,Math.min(deck.slides.length-1,showIdx));$("#showSlot").innerHTML=slideHTML(deck.slides[showIdx],showIdx);requestAnimationFrame(()=>fitAll($("#showSlot")));setTimeout(()=>{try{fitAll($("#showSlot"));const el=$("#showSlot .slide");if(deck.kb&&window._kbRf<120&&kbSplitAt(el,showIdx)){window._kbRf++;save();showSlide();try{render()}catch(_){}}}catch(_){}},450)}
 (function(){const re=()=>{try{fitAll($("#showSlot"))}catch(_){}try{document.querySelectorAll("#deck .slide").forEach(x=>{const r=x.getBoundingClientRect();if(r.bottom>-200&&r.top<innerHeight+200)fit(x)})}catch(_){}};
   try{if(document.fonts){document.fonts.ready.then(re);document.fonts.addEventListener("loadingdone",()=>setTimeout(re,60))}}catch(_){}})();
 $("#present").onclick=()=>{showIdx=0;$("#show").hidden=false;showSlide();if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
