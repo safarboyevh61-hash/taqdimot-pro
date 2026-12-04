@@ -3167,7 +3167,9 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
     if(KB)r.slides.forEach(x=>{if(x.type==="content"&&!x.kind)x.title=String(x.title||"").replace(/^\d+(\.\d+)*[.)]?\s+/,"")}); // sarlavhada raqam yo'q
     let placed=0,myP=0;
     const putSrc=()=>QM.marks.length?qPlaceMarks(r.slides,QM.marks):placeSrcImgs(r.slides);
-    if(MO){mineClear(r.slides);placed=putSrc();myP=placeMyImgs(r.slides);mineGaps(r.slides);pool=MY_IMGS.map(z=>z.url).concat(SRC_IMGS.map(z=>z.url))}
+    if(MO&&KB&&!QM.marks.length){mineClear(r.slides);const ct=r.slides.filter(x=>x.type==="content"&&!x.kind),M=MY_IMGS.map(z=>z.url);r.slides.forEach(x=>{x.hpic=null});
+      ct.forEach((x,j)=>{const u=M[j];if(u){x.imgs=[u];x.side=u}else x.noimg=true});M.slice(ct.length).forEach((u,j)=>{if(ct[j])ct[j].hpic=u});myP=Math.min(M.length,ct.length*2);pool=[]}
+    else if(MO){mineClear(r.slides);placed=putSrc();myP=placeMyImgs(r.slides);mineGaps(r.slides);pool=MY_IMGS.map(z=>z.url).concat(SRC_IMGS.map(z=>z.url))}
     else{placed=putSrc();if(placed)pool=SRC_IMGS.map(z=>z.url).concat(pool);myP=placeMyImgs(r.slides);if(myP)pool=MY_IMGS.map(z=>z.url).concat(pool)}
     if(MO||!pool.length)qRefill(r.slides,U0,topic||title);r.slides.forEach(x=>{delete x._ancs});if(xs2)r.slides=xrSet(r.slides,xs2,null);
     deck=Object.assign(deck,{title,slides:r.slides,sources:[],pool,jonli:false,vids:{},mineOnly:MO});save();render();consumeCredit(topic);
@@ -3247,7 +3249,7 @@ function placeSrcImgs(slides){if(!SRC_IMGS.length)return 0;
     if(!cnt.get(best)&&s.side)s.side=im.url;cnt.set(best,(cnt.get(best)||0)+1);placed++});
   return placed}
 /* ---------- foydalanuvchining o'z rasmlari: har bir reja bandiga moslab qo'yiladi ---------- */
-let MY_IMGS=[];
+let MY_IMGS=[];window.MY_IMGS_GET=()=>MY_IMGS;window.MY_IMGS_ADD=m=>{MY_IMGS.push(m)};window.MY_IMGS_DEL=k=>{MY_IMGS.splice(k,1)};
 function renderMyImgs(){const box=$("#myImgList");if(!box)return;
   box.innerHTML=MY_IMGS.map((m,i)=>`<div class="mi"><img src="${m.url}" alt="${i+1}-rasm"><button type="button" data-i="${i}" aria-label="Olib tashlash">✕</button></div>`).join("")+
     (MY_IMGS.length?`<div class="mi-info"><span>${MY_IMGS.length} ta rasm tanlandi — slaydlarga ${$("#myMix")&&$("#myMix").checked?"internetdagi rasmlar bilan birga":"<b>faqat shu rasmlar</b>"} reja bandlariga moslab qo'yiladi.</span><button type="button" id="myImgClear">Hammasini o'chirish</button></div>`:"");
@@ -4128,15 +4130,22 @@ function ustozHTML(s,i){
   const D={m:"",f:"Geografiya",t:"",rj:"",n:15,dz:"ustoz",dzn:"👩‍🏫 Ustoz (binafsha-oltin)"};let st=0,busy=false;
   function box(){return document.querySelector('section.scr[data-scr="ustoz"]')}
   function draw(){const b=box();if(!b)return;
-    const dots=[0,1,2,3,4,5].map(k=>`<i class="${k<=st?"on":""}"></i>`).join("");
+    const dots=[0,1,2,3,4,5,6].map(k=>`<i class="${k<=st?"on":""}"></i>`).join("");
     let h="";
     if(st===0)h=`<h3>1. Mavzuni yozing</h3><p>Taqdimot mavzusi — darslikdagi mavzu nomi.</p><input id="uzM" type="text" placeholder="Masalan: Yo'nalish azimuti va uni aniqlash" value="${esc(D.m)}" autocomplete="off">`;
     if(st===1)h=`<h3>2. Qaysi fan?</h3><p>Fan nomi taqdimotning yuqori qismida chiqadi.</p><div class="uz-chips">${FANLAR.map(f=>`<button type="button" data-uzf="${esc(f)}" class="${f===D.f?"on":""}">${esc(f)}</button>`).join("")}</div>`;
     if(st===2)h=`<h3>3. Kitobdagi matnni qo'ying</h3><p>Darslik yoki kitobdagi mavzu matnini nusxalab, shu yerga joylang. Taqdimot <b>faqat shu matn</b> asosida tuziladi; muallif ismi, bet raqamlari va sahifa yozuvlari o'zi olib tashlanadi.</p><textarea id="uzT" placeholder="Kitobdagi matnni shu yerga joylang…">${esc(D.t)}</textarea><small id="uzTn"></small>`;
     if(st===3)h=`<h3>4. Rejani yozing</h3><p>Har bir reja bandini <b>yangi qatorga</b> yozing. Matn shu bandlar bo'yicha betlarga taqsimlanadi. Bo'sh qoldirsangiz, reja matndan o'zi tuziladi.</p><textarea id="uzR" class="uz-rjt" placeholder="1. Umumiy ma'lumot&#10;2. Azimut va yo'nalish burchaklari&#10;3. Azimutni aniqlash usullari&#10;4. Amaliy masalalar va yechimlar">${esc(D.rj)}</textarea>`;
-    if(st===4)h=`<h3>5. Necha betlik bo'lsin?</h3><p>Matn betlarga teng taqsimlanadi, har bir betda matn yonida mavzuga mos rasmlar turadi.</p><div class="uz-chips">${[10,12,15,20].map(n=>`<button type="button" data-uzn="${n}" class="${n===D.n?"on":""}">${n} bet</button>`).join("")}</div>`;
-    if(st===5)h=`<h3>6. Dizaynni tanlang</h3><p>Tanlangan: <b id="uzDzN">${esc(D.dzn)}</b>. Istalgan shablonni bosing — matn va rasmlar har bir betga o'zi moslab joylanadi.</p><div class="uz-dzg" id="uzDzG"></div>`;
-    const last=5;b.innerHTML=`<div class="uz-wz"><div class="uz-wh"><span>👩‍🏫</span><div><b>O'qituvchilar uchun</b><small>Kitobdan chiroyli taqdimot — <em>bepul</em>, ism-familiya so'ralmaydi</small></div></div>
+    if(st===4)h=`<h3>5. Rasmlarni yuklang (ixtiyoriy)</h3><p>Telefoningizdan istagancha rasm tanlang — ular <b>reja tartibida</b> betlarga bittadan qo'yiladi (birinchi rasm — birinchi matn betiga). Rasm yuklasangiz, internetdan rasm olinmaydi. Yuklamasangiz, rasmlar o'zi topiladi.</p>
+      <div class="uz-gg"><b>🔍 Google'dan o'zingiz tanlang</b><small>Tugmani bosing → Google rasmlari ochiladi → yoqqan rasmni bosib turing → <b>«Rasmni yuklab olish»</b> → ilovaga qaytib, «📷 Rasm qo'shish»dan tanlang. Yoki <b>«Rasm manzilini nusxalash»</b>ni bosib, pastdagi qatorga qo'ying.</small>
+        <div class="uz-gq">${[D.m].concat(String(D.rj||"").split("\n").map(x=>x.replace(/^\s*\d+(\.\d+)*[.)]?\s*/,"").trim()).filter(Boolean)).filter(Boolean).map(q=>`<button type="button" data-uzg="${esc(q)}">🔍 ${esc(q.length>60?q.slice(0,58)+"…":q)}</button>`).join("")}</div>
+        <div class="uz-gl"><input id="uzUrl" type="url" placeholder="Rasm manzilini shu yerga qo'ying (yoki rasmni)" autocomplete="off"><button type="button" id="uzUrlB">➕</button></div></div>
+      <label class="uz-up">📷 Rasm qo'shish<input id="uzImg" type="file" accept="image/*" multiple hidden></label>
+      <div class="uz-ims">${(window.MY_IMGS_GET?MY_IMGS_GET():[]).map((m,k)=>`<div class="uz-im"><img src="${m.url}" alt=""><b>${k+1}</b><button type="button" data-uzx="${k}" aria-label="Olib tashlash">✕</button></div>`).join("")}</div>
+      <small id="uzImN">${(window.MY_IMGS_GET?MY_IMGS_GET():[]).length?`${MY_IMGS_GET().length} ta rasm tanlandi`:"Hozircha rasm tanlanmagan — rasmlar internetdan o'zi qo'yiladi."}</small>`;
+    if(st===5)h=`<h3>6. Necha betlik bo'lsin?</h3><p>Matn betlarga teng taqsimlanadi, har bir betda matn yonida mavzuga mos rasmlar turadi.</p><div class="uz-chips">${[10,12,15,20].map(n=>`<button type="button" data-uzn="${n}" class="${n===D.n?"on":""}">${n} bet</button>`).join("")}</div>`;
+    if(st===6)h=`<h3>7. Dizaynni tanlang</h3><p>Tanlangan: <b id="uzDzN">${esc(D.dzn)}</b>. Istalgan shablonni bosing — matn va rasmlar har bir betga o'zi moslab joylanadi.</p><div class="uz-dzg" id="uzDzG"></div>`;
+    const last=6;b.innerHTML=`<div class="uz-wz"><div class="uz-wh"><span>👩‍🏫</span><div><b>O'qituvchilar uchun</b><small>Kitobdan chiroyli taqdimot — <em>bepul</em>, ism-familiya so'ralmaydi</small></div></div>
       <div class="uz-dots">${dots}</div><div class="uz-st">${h}</div><div class="uz-err" id="uzE"></div>
       <div class="uz-nav">${st?`<button type="button" class="uz-bk" id="uzBk">◀ Orqaga</button>`:""}<button type="button" class="uz-nx" id="uzNx">${st===last?"✨ Taqdimot tayyorlash":"Keyingi ▶"}</button></div></div>`;
     const tn=()=>{const e=b.querySelector("#uzTn"),x=b.querySelector("#uzT");if(e&&x){const L=x.value.trim().length;e.textContent=L?`${L} belgi${L<2500?" — 15 betga ko'proq matn qo'ysangiz, betlar to'liqroq chiqadi (kamida 5–6 sahifa)":""}`:""}};
@@ -4145,7 +4154,20 @@ function ustozHTML(s,i){
     b.querySelectorAll("[data-uzf]").forEach(x=>x.onclick=()=>{D.f=x.dataset.uzf;draw()});
     b.querySelectorAll("[data-uzn]").forEach(x=>x.onclick=()=>{D.n=+x.dataset.uzn;draw()});
     const bk=b.querySelector("#uzBk");if(bk)bk.onclick=()=>{st--;draw()};
-    const rr=b.querySelector("#uzR");if(rr)rr.oninput=()=>{D.rj=rr.value};b.querySelector("#uzNx").onclick=nx;if(st===5)dzGrid()}
+    const rr=b.querySelector("#uzR");if(rr)rr.oninput=()=>{D.rj=rr.value};b.querySelector("#uzNx").onclick=nx;if(st===6)dzGrid();
+    const fi=b.querySelector("#uzImg");if(fi)fi.onchange=async ev=>{const fs=[...ev.target.files];ev.target.value="";const nE=b.querySelector("#uzImN");if(nE)nE.textContent="Rasmlar yuklanmoqda…";
+      for(const f of fs){try{const im=await loadImg(f);MY_IMGS_ADD({url:toJpeg(im,0,0,im.naturalWidth,im.naturalHeight,1100),ctx:""});URL.revokeObjectURL(im.src)}catch(_){}}
+      try{renderMyImgs()}catch(_){}draw()};
+    b.querySelectorAll("[data-uzg]").forEach(x=>x.onclick=()=>{const q=x.dataset.uzg+(D.f&&D.f!=="Boshqa fan"&&!x.dataset.uzg.toLowerCase().includes(D.f.toLowerCase())?" "+D.f.toLowerCase():"");const u="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(q);try{(window.tgOpen||window.open)(u,"_blank")}catch(_){window.open(u,"_blank")}});
+    const ui=b.querySelector("#uzUrl"),ub=b.querySelector("#uzUrlB");
+    const addIm=src=>new Promise((res,rej)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{try{MY_IMGS_ADD({url:toJpeg(im,0,0,im.naturalWidth,im.naturalHeight,1100),ctx:""});res()}catch(e){rej(e)}};im.onerror=rej;im.src=src});
+    const addUrl=async()=>{const v=(ui.value||"").trim();if(!v)return;const nE=b.querySelector("#uzImN");if(nE)nE.textContent="Rasm olinmoqda…";
+      try{if(/^data:image\//.test(v))await addIm(v);else{const m=v.match(/[?&](?:imgurl|mediaurl)=([^&]+)/i),url=m?decodeURIComponent(m[1]):v;if(!/^https?:\/\//i.test(url))throw 0;
+        await addIm("https://wsrv.nl/?url="+encodeURIComponent(url)+"&w=1200&h=1200&fit=inside&we&output=jpg&q=85").catch(()=>addIm("https://corsproxy.io/?url="+encodeURIComponent(url)))}
+        try{renderMyImgs()}catch(_){}draw()}catch(_){if(nE)nE.textContent="Bu havoladan rasm olinmadi. Rasmni «Yuklab olish» qilib, «📷 Rasm qo'shish»dan tanlang.";nE&&(nE.style.color="#c62828")}};
+    if(ub)ub.onclick=addUrl;if(ui){ui.onkeydown=ev=>{if(ev.key==="Enter")addUrl()};ui.onpaste=async ev=>{const fl=[...((ev.clipboardData&&ev.clipboardData.files)||[])].filter(x=>/^image\//.test(x.type));if(!fl.length)return;ev.preventDefault();
+      for(const x of fl){try{const im=await loadImg(x);MY_IMGS_ADD({url:toJpeg(im,0,0,im.naturalWidth,im.naturalHeight,1100),ctx:""});URL.revokeObjectURL(im.src)}catch(_){}}try{renderMyImgs()}catch(_){}draw()}}
+    b.querySelectorAll("[data-uzx]").forEach(x=>x.onclick=()=>{MY_IMGS_DEL(+x.dataset.uzx);try{renderMyImgs()}catch(_){}draw()})}
   function dzGrid(){const g=document.getElementById("uzDzG");if(!g)return;
     try{if(!SH_OPEN){SH_OPEN=true}buildGallery()}catch(_){}
     const tile=(id,name,th)=>{const x=document.createElement("button");x.type="button";x.className="uz-dz"+(id===D.dz?" on":"");x.dataset.d=id;x.append(th);const sp=document.createElement("span");sp.textContent=name;x.append(sp);
@@ -4164,7 +4186,7 @@ function ustozHTML(s,i){
   async function nx(){
     if(st===0){D.m=D.m.trim();if(D.m.length<3){err("Mavzuni yozing.");return}}
     if(st===2){D.t=D.t.trim();if(D.t.length<300){err("Kitobdan kamida bir-ikki sahifa matn qo'ying.");return}}
-    if(st<5){st++;draw();return}
+    if(st<6){st++;draw();return}
     if(busy)return;busy=true;
     const sv={c:window.canCreate,x:window.xrCheck,k:window.consumeCredit};
     try{
@@ -4176,9 +4198,10 @@ function ustozHTML(s,i){
       ["major","kurs","uni","fac","region","author"].forEach(id=>{const e=document.getElementById(id);if(e)e.value=""});
       if(D.dz==="ustoz"){deck.design="ustoz";deck.ratio="16/9";deck.bgmode="none";try{$("#ratio").value="16/9"}catch(_){}}
       else{deck.bgmode="photo";try{$("#bgmode").value="photo"}catch(_){}const o=document.querySelector(`#gallery .dz[data-d="${D.dz}"]`);if(o)o.click();else deck.design=D.dz}
+      try{const mx=document.getElementById("myMix");if(mx)mx.checked=false}catch(_){}window.__uzMy=MY_IMGS_GET().length>0;
       window.canCreate=()=>true;window.xrCheck=()=>true;window.consumeCredit=()=>{};
       if(window.apGo)apGo("create");
-      window.__uzKB=true;try{await fromText()}finally{window.__uzKB=false}
+      window.__uzKB=true;try{await fromText()}finally{window.__uzKB=false;window.__uzMy=false}
       if(D.dz==="ustoz")deck.design="ustoz";deck.fan=D.f==="Boshqa fan"?"":D.f;save();render();
       setTimeout(()=>{try{document.getElementById("deck").scrollIntoView({behavior:"smooth",block:"start"})}catch(_){}},300);
     }catch(e){setStatus("Xatolik: "+(e&&e.message||e),true)}
@@ -5709,6 +5732,15 @@ body.wz-hide .panel.wz,body.wz-kb .panel.wz{padding-bottom:24px}
   if(!kir()){var n=0,t=setInterval(function(){if(kir()||++n>60)clearInterval(t)},250)}
 }catch(e){}})();</script>
 <style id="uzCss">
+.uz-gg{border:2px solid #c4b5fd;border-radius:14px;padding:10px;margin-bottom:10px;background:#fbf9ff}.uz-gg>b{display:block;color:#3d0d9c;font:800 15px var(--body,system-ui);margin-bottom:4px}.uz-gg>small{display:block;color:#4a4f6a;font-size:12.5px;line-height:1.4;margin-bottom:8px}
+.uz-gq{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.uz-gq button{text-align:left;border:1.5px solid #4285f4;background:#fff;color:#1a56c8;border-radius:12px;padding:10px 12px;font:700 14px var(--body,system-ui);cursor:pointer}
+.uz-gl{display:flex;gap:6px}.uz-gl input{flex:1;min-width:0;padding:11px!important;font-size:14px!important}.uz-gl button{flex:none;width:48px;border-radius:12px;border:2px solid #ffc531;background:linear-gradient(135deg,#7b2ff2,#4a10b8);color:#fff;font-size:18px;cursor:pointer}
+
+.uz-up{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:14px;border:2px dashed #7b2ff2;background:#f6f2ff;color:#3d0d9c;font:800 16px var(--body,system-ui);cursor:pointer;margin-bottom:10px}
+.uz-ims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.uz-im{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:2px solid #c4b5fd;background:#eee}
+.uz-im img{width:100%;height:100%;object-fit:cover}.uz-im b{position:absolute;left:4px;top:4px;background:#7b2ff2;color:#fff;border-radius:9px;padding:1px 7px;font-size:12px}
+.uz-im button{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer}
+
 .uz-ph.kbs{position:relative}.uz-ph.kbs img{position:absolute;inset:0}.uz-ph.kbs img.kbb{object-fit:cover;filter:blur(1.2cqw) brightness(.85);transform:scale(1.15)}.uz-ph.kbs img.kbf{object-fit:contain}
 .uz-card.kb{padding-top:1.3cqw;display:flex;flex-direction:column}.uz-card.kb .uz-lb{position:relative;left:auto;top:auto;right:auto;margin:0 0 1cqw;flex:none}.uz-card.kb .uz-lb span{white-space:normal;overflow:visible;text-overflow:clip}
 .slide.uz.kb .uz-ht{white-space:normal;font-size:2.1cqw;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
