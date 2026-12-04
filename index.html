@@ -3011,9 +3011,9 @@ const KB_FAN={"Geografiya":["Geografik xarita","Globus","Kompas","Yer sayyorasi"
   "Matematika":["Matematika","Geometriya","Algebra","Grafik (matematika)"],"Ona tili va adabiyot":["Kitob","Kutubxona","Yozuv","She'riyat"],"Ingliz tili":["English language","Book","Library"],"Informatika":["Kompyuter","Dasturlash","Internet","Algoritm"]};
 // har bir reja bandi uchun alohida rasmlar: band nomi (+ mavzu/fan) bo'yicha qidiriladi
 const KB_NOIMG=/universit|institut|pedagogi|college|kollej|litsey|building|bino|portrait|painting|_by_|humboldt|moon|lunar|crater|apollo|mars_|signature/i;
-const KB_BAD=/nud|naked|nake|erot|sex|torso|statue|sculpt|museum|muzey|venus|bath|bikini|beach_volley|lingerie|breast|body|tattoo|portrait|selfie|face|person|people|woman|women|girl|boy|man_|men_|child|kid|baby|wedding|actor|actress|model|fashion|beggar|poverty|homeless|church|temple|mosque|religio|war|weapon|gun|soldier|blood|dead|death|grave|logo|flag|coat_of|pepsi|coca|advert|graffiti/i;
-const KB_EN={"maqsad":["geography lesson classroom","school globe","teaching geography"],"vazifa":["geography textbook","school atlas","teaching geography"],"obyekt":["school globe","geography lesson"],"predmet":["geography textbook","atlas book"],
-  "aloqa":["atlas book","geography education","world map"],"bog":["atlas book","world map"],"tarix":["old world map","antique globe","historical atlas"],"rivojlan":["old world map","antique globe"],
+const KB_BAD=/index|page|text|cover|book_cover|catalog|nud|naked|nake|erot|sex|torso|statue|sculpt|museum|muzey|venus|bath|bikini|beach_volley|lingerie|breast|body|tattoo|portrait|selfie|face|person|people|woman|women|girl|boy|man_|men_|child|kid|baby|wedding|actor|actress|model|fashion|beggar|poverty|homeless|church|temple|mosque|religio|war|weapon|gun|soldier|blood|dead|death|grave|logo|flag|coat_of|pepsi|coca|advert|graffiti/i;
+const KB_EN={"maqsad":["geography lesson classroom","school globe","teaching geography"],"vazifa":["school globe","geography classroom","world map"],"obyekt":["school globe","geography lesson"],"predmet":["school globe","world map"],
+  "aloqa":["world map","school globe","physical map"],"bog":["world map","globe"],"tarix":["old world map","antique globe","historical atlas"],"rivojlan":["old world map","antique globe"],
   "usul":["geography lesson map","topographic map","compass on map"],"metod":["geography lesson map","school wall map"],"tushuncha":["globe","world map"],"fan":["globe","world map","physical map"],
   "azimut":["compass","magnetic compass","compass rose"],"yo'nalish":["compass rose","compass"],"kompas":["compass"],"xarita":["world map","topographic map"],"masshtab":["topographic map","map scale"],
   "tog'":["mountain landscape","mountains"],"daryo":["river valley","river"],"ko'l":["lake landscape"],"iqlim":["clouds sky","climate zones map"],"ob-havo":["clouds sky","weather station"],
@@ -3132,7 +3132,7 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
       const mt=ent?ent.title:f.main;if(mt){const m=await article(lang,mt);pool=await collectImages(lang,m,[],n,seeds)}}}catch(_){}
     // 📚 rasm kam bo'lsa — reja bandlari bo'yicha ham qidiriladi (Vikipediya maqolalari + Wikimedia Commons)
     let bandP=null;if(KB&&!MO)try{bandP=await kbBand(lang,topic||title,pl.map(x=>x.title))}catch(_){}
-    if(bandP)pool=[...new Set(bandP.flat().concat(pool))];
+    if(KB&&!MO)pool=bandP?[...new Set(bandP.flat())]:[];
     if(!MO&&pool.length<(KB?n*2:Math.max(n+4,12)))try{pool=await kbRasm(lang,topic||title,KB&&mode==="simple"?pl.map(x=>x.title):[],n,pool)}catch(_){}
     // xulosa va adabiyotlar: o'zi yozgani → matndagisi → internet (faqat shu mavzuga oid)
     const xs=own.x||(D.x.length?D.x:null);let rs=own.r||(D.r.length?D.r:null);const rsFrom=own.r?"own":D.r.length?"text":"net";
@@ -4221,7 +4221,8 @@ function fit(el){if(!el||!el.getClientRects().length||el.clientWidth<40)return; 
 function fitTtl(el){el.querySelectorAll(".dr-hd>span,.sh-ttl>span,.dr-tab,.tp-hd>span").forEach(t=>{["--tk","display","-webkit-line-clamp","overflow"].forEach(x=>t.style.removeProperty(x));
   const tab=t.classList.contains("dr-tab"),srch=(bad,lo)=>{let hi=1;for(let n=0;n<8;n++){const m=(lo+hi)/2;t.style.setProperty("--tk",m.toFixed(3));if(bad())hi=m;else lo=m}t.style.setProperty("--tk",(lo*.98).toFixed(3))};
   if(tab){["white-space","line-height","max-width","top"].forEach(x=>t.style.removeProperty(x));t.style.maxWidth="90%";const bad=()=>t.scrollWidth>t.clientWidth+1;if(bad())srch(bad,.62);
-    if(bad()){t.style.whiteSpace="normal";t.style.lineHeight="1.12";t.style.top="-3.2cqw";t.style.setProperty("--tk","0.9")}return} // kichik sarlavha (tasma): bir qatorga sig'sin
+    if(bad()){t.style.whiteSpace="normal";t.style.lineHeight="1.12";t.style.setProperty("--tk","0.9");const P=t.parentElement,pt=parseFloat(getComputedStyle(P).paddingTop)||0,bt=parseFloat(getComputedStyle(P).borderTopWidth)||0;
+      t.style.top=Math.min(-4,pt-bt-t.offsetHeight-2)+"px"}return} // kichik sarlavha (tasma): bir qatorga sig'sin
   const P=t.parentElement,pc=getComputedStyle(P),lh0=parseFloat(getComputedStyle(t).lineHeight)||10;
   let av=P.clientHeight-(parseFloat(pc.paddingTop)||0)-(parseFloat(pc.paddingBottom)||0);if(!(av>lh0*1.8))av=lh0*2.05;
   t.style.display="block";t.style.webkitLineClamp="unset";t.style.overflow="hidden"; // «…» o'rniga — harf kichrayib, ramkaga to'liq sig'adi (2–3 qator)
