@@ -3010,23 +3010,43 @@ const KB_FAN={"Geografiya":["Geografik xarita","Globus","Kompas","Yer sayyorasi"
   "Biologiya":["Hujayra","O'simliklar","Hayvonlar","Mikroskop","Ekotizim"],"Fizika":["Fizika","Elektr","Magnit","Optika","Mexanika"],"Kimyo":["Kimyo","Kimyoviy element","Laboratoriya","Molekula"],
   "Matematika":["Matematika","Geometriya","Algebra","Grafik (matematika)"],"Ona tili va adabiyot":["Kitob","Kutubxona","Yozuv","She'riyat"],"Ingliz tili":["English language","Book","Library"],"Informatika":["Kompyuter","Dasturlash","Internet","Algoritm"]};
 // har bir reja bandi uchun alohida rasmlar: band nomi (+ mavzu/fan) bo'yicha qidiriladi
+const KB_NOIMG=/universit|institut|pedagogi|college|kollej|litsey|building|bino|portrait|painting|_by_|humboldt|moon|lunar|crater|apollo|mars_|signature/i;
 async function kbBand(lang,topic,heads){const out=[],seen=new Set();
   for(const [k,h0] of (heads||[]).entries()){const h=String(h0||"").replace(/^\d+[.)]\s*/,"").trim(),L=[];out.push(L);
     if(!h||/^(xulosa|reja|kirish)$/i.test(h))continue;
     const w=h.split(/\s+/),qs=[...new Set([h,w.slice(0,3).join(" "),(deck.fan?deck.fan+" ":"")+w.slice(0,2).join(" ")])].filter(q=>q.length>3);
     for(const q of qs){if(L.length>=10)break;try{setStatus("🖼 «"+h+"» bandi uchun rasmlar qidirilmoqda…");
       const sr=await api(lang,{action:"query",list:"search",srsearch:q,srlimit:4});const hits=((sr.query&&sr.query.search)||[]).slice(0,3);
-      for(const x of hits){if(L.length>=10)break;(await pageImages(lang,x.title)||[]).forEach(u=>{if(u&&!seen.has(u)&&u!==deck.uniImg){seen.add(u);L.push(u)}});
+      const qs5=kbStems(q).filter(w=>!/^(geogr|o'qit|metod|fanin|fani)/.test(w));
+      for(const x of hits){if(L.length>=10)break;const tl=String(x.title).toLowerCase().replace(/[‘’`ʻʼ]/g,"'");if(KB_NOIMG.test(tl)||(qs5.length&&!qs5.some(w=>tl.includes(w.slice(0,5)))))continue;
+        (await pageImages(lang,x.title)||[]).forEach(u=>{if(u&&!seen.has(u)&&u!==deck.uniImg&&!KB_NOIMG.test(decodeURIComponent(u))){seen.add(u);L.push(u)}});
         const en=await langTitle(lang,x.title,"en");if(en&&L.length<10)(relevantCommons(en,await commonsImages(en))||[]).forEach(u=>{if(u&&!seen.has(u)&&L.length<10){seen.add(u);L.push(u)}})}}catch(_){}}}
   return out}
 async function kbRasm(lang,topic,heads,n,pool){const want=Math.max(n*2,16);pool=(pool||[]).slice();const add=a=>{pool=[...new Set(pool.concat(a||[]))]};
   const tq=String(topic||"").replace(/[.!?]+$/,"").trim(),c1=tq.split(/[,;:]/)[0].trim(),w=c1.split(/\s+/);
-  const qs=[...new Set([tq,c1,w.slice(0,4).join(" "),w.slice(0,3).join(" "),w.slice(0,2).join(" "),deck.fan||""].concat(KB_FAN[deck.fan]||[]).filter(x=>x&&x.length>3).concat((heads||[]).map(h=>String(h||"").replace(/^\d+[.)]\s*/,"").trim()).filter(h=>h.length>3&&!/^(kirish|xulosa|reja|umumiy ma'lumot|asosiy ma'lumotlar|davomi)/i.test(h))))].slice(0,16);pool=pool.filter(u=>u&&u!==deck.uniImg);
+  const qs=[...new Set([tq,c1,w.slice(0,4).join(" "),w.slice(0,3).join(" "),w.slice(0,2).join(" "),deck.fan||""].concat(KB_FAN[deck.fan]||[]).filter(x=>x&&x.length>3).concat((heads||[]).map(h=>String(h||"").replace(/^\d+[.)]\s*/,"").trim()).filter(h=>h.length>3&&!/^(kirish|xulosa|reja|umumiy ma'lumot|asosiy ma'lumotlar|davomi)/i.test(h))))].slice(0,16);pool=pool.filter(u=>u&&u!==deck.uniImg&&!KB_NOIMG.test(decodeURIComponent(u)));
   for(const q of qs){if(pool.length>=want)break;try{setStatus("🖼 Mavzuga mos rasmlar qidirilmoqda: «"+q+"»…");
     const sr=await api(lang,{action:"query",list:"search",srsearch:q,srlimit:3});const hits=((sr.query&&sr.query.search)||[]).slice(0,2);
-    for(const h of hits){if(pool.length>=want)break;add(await pageImages(lang,h.title));const en=await langTitle(lang,h.title,"en");
+    for(const h of hits){if(pool.length>=want)break;if(KB_NOIMG.test(h.title))continue;add((await pageImages(lang,h.title)).filter(u=>!KB_NOIMG.test(decodeURIComponent(u))));const en=await langTitle(lang,h.title,"en");
       if(en&&pool.length<want)add(relevantCommons(en,await commonsImages(en)))}}catch(_){}}
   return pool}
+// reja bandlariga gaplarni mazmuniga qarab taqsimlash: band nomidagi so'zlar (va yaqin ma'nolilari) qaysi gapda bo'lsa — o'sha bandga;
+// mos so'z bo'lmasa — oldingi gap qaysi bandda bo'lsa, o'shanda qoladi (kitobdagi tartib saqlanadi)
+const KB_SYN={maqsad:["maqsad","vazifa","obyekt","ob'ekt","predmet"],vazifa:["vazifa","maqsad","obyekt","predmet"],aloqa:["aloqa","bog'liq","bog'lan","bog'langan","bilan bog"],
+  tarix:["tarix","rivojlan","asr","yil"],usul:["usul","metod","yo'l"],tushuncha:["tushuncha","deyiladi","ataladi","tushuniladi","degan"],tur:["tur","xil","qism","bo'lin"],
+  ahamiyat:["ahamiyat","muhim","foyda"],tuzilish:["tuzil","qism","iborat"],predmet:["predmet","obyekt","o'rganadi"],xususiyat:["xususiyat","belgi","jihat"]};
+function kbStems(t){return String(t||"").toLowerCase().replace(/[‘’`ʻʼ]/g,"'").split(/[^a-z'а-яўқғҳ0-9]+/).filter(w=>w.length>=4&&!/^(bilan|uchun|hamda|ning|haqida|asosiy|umumiy)$/.test(w)).map(w=>w.slice(0,Math.max(4,Math.min(6,w.length-2))))}
+function kbTaqsim(pl,all,topic){const top=new Set(kbStems(topic)),cnt={};pl.forEach(p=>new Set(kbStems(p.title)).forEach(w=>cnt[w]=(cnt[w]||0)+1));
+  const keys=pl.map(p=>{const ws=kbStems(p.title).filter(w=>!(cnt[w]>1&&pl.length>1)&&!(top.has(w)&&cnt[w]>1));const ex=[];
+    ws.forEach(w=>Object.keys(KB_SYN).forEach(k=>{if(w.startsWith(k.slice(0,5))||k.startsWith(w.slice(0,5)))ex.push(...KB_SYN[k])}));return [...new Set(ws.concat(ex))]});
+  const low=t=>String(t).toLowerCase().replace(/[‘’`ʻʼ]/g,"'");let cur=0;const LA=all.map(low),N=Math.max(1,all.length);
+  keys.forEach((ks,k)=>{keys[k]=ks.filter(w=>LA.filter(t=>t.includes(w)).length/N<=.25)});
+  const SC=all.map((t,i)=>{const L=LA[i];let best=-1,bv=0;keys.forEach((ks,k)=>{let v=0;ks.forEach(w=>{if(L.includes(w))v+=w.length>=6?2:1});
+      const hd=low(pl[k].title).replace(/^\d+[.)]\s*/,"").slice(0,40);if(hd.length>8&&L.includes(hd))v+=6;if(v>bv){bv=v;best=k}});return{best,bv}});
+  all.forEach((t,i)=>{const {best,bv}=SC[i],nx=SC[i+1]||{best:-1,bv:0};
+    if(best>=0&&(bv>=6||(bv>=3&&best!==cur)||(bv>=1&&best!==cur&&nx.best===best&&nx.bv>=3)))cur=best;pl[cur].sents.push(t)});
+  pl.forEach((p,k)=>{if(!p.sents.length){const d=pl.reduce((a,x,j)=>x.sents.length>pl[a].sents.length?j:a,0);const h=Math.floor(pl[d].sents.length/2);if(h>0){p.sents=pl[d].sents.splice(h)}}});
+  return pl}
 function kbTitles(gs,topic){const used=new Set(),out=[];
   const parts=String(topic||"").replace(/[.!?]+$/,"").split(/[,;]/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=2).map(x=>cap(x));
   const RULES=[[/\b(masala|misol|toping|yechish|yechim|hisobla|aniqlang)/i,"Amaliy masalalar va yechimlar"],[/\b(usul|aniqla|o'lcha|o‘lcha)/i,"Aniqlash usullari"],
@@ -3041,7 +3061,20 @@ function kbGood(h){h=String(h||"").trim();return h.length>=10&&h.length<=80&&h.s
 function kbHeadOk(secs,n){const H=secs.filter(x=>x.head);if(H.length<3||H.length>Math.max(3,n-4))return false;return H.filter(x=>kbGood(x.head)).length===H.length}
 function kitobmi(t){if(window.__uzKB)return true;const L=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);if(L.length<12||/(^|\n)\s*reja\s*[:.]?\s*(\n|$)/i.test(t))return false;
   const o=L.reduce((a,x)=>a+x.length,0)/L.length;return o<75}
-function kitobTozala(t){let L=String(t||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/\s+/g," ").trim());
+// PDF'dan nusxalashda buzilgan o'zbekcha harflarni tiklash (o4qitish → o'qitish, ulaming → ularning, boiadi → bo'ladi …)
+function kbImlo(t){const A="'";let x=String(t||"");
+  x=x.replace(/([oOgG])\s?[4‘’`´ʻʼ]\s?(?=[a-zA-Z])/g,"$1"+A).replace(/([oOgG])\s?['‘’`´ʻʼ]\s+(?=[a-z])/g,"$1"+A);
+  x=x.replace(/(^|[^a-zA-Z])[ĨŬЎ](?=[a-z])/g,"$1O"+A).replace(/[ĨĩŬŭўЎ]/g,"o"+A);
+  x=x.replace(/\b([oO])\s(qit|quv|qish|qi[sl]|rgan|rna|z\b|zi|zin|zg|zbek|zlashtir|tkaz|tgan|tish|tadi|sim|sha|ng\b|ngga|rta|yin|lka|lcha)/g,"$1"+A+"$2");
+  x=x.replace(/\b(b|t|k|q|y|s|j|ko|to)o\s(l|r|y|z|q|g|sh|ng|t)([a-z]{1,})/g,(m,a,b,c)=>a+"o"+A+b+c);
+  x=x.replace(/\b(bo|yo|ko|to|qo)i(adi|ib|ish|ishi|sa|sangiz|sak|gan|ganligi|ganda|maydi|madi|di|ini|ni|ida|da|iga|ga|i|lar|lari|larida|ar|)\b/g,(m,a,b)=>a+A+"l"+b);
+  x=x.replace(/\bma(i|l)umot/g,"ma"+A+"lumot").replace(/\bta(i|l)lim\b/g,"ta"+A+"lim");
+  x=x.replace(/\bula(mi|ming|mga|mda|mdan|mni)\b/g,(m,b)=>"ular"+b.replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan"));
+  x=x.replace(/([a-z]{2})la(mi|ming|mini|miz|mizni|mga|mda|mdan|mning)\b/g,(m,a,b)=>a+"lar"+b.replace(/^m/,"n").replace(/^nga$/,"ga").replace(/^nda$/,"da").replace(/^ndan$/,"dan").replace(/^nning$/,"ning"));
+  x=x.replace(/\b([a-z]{4,})(va)\s/g,(m,a,b)=>/(lar|lari|ni|ga|da|dan)$/.test(a)?a+" va ":m);
+  x=x.replace(/\b([Hh])usus/g,(m,h)=>(h==="H"?"X":"x")+"usus").replace(/\bqonunyat/g,"qonuniyat");
+  x=x.replace(/\s{2,}/g," ");return x}
+function kitobTozala(t){t=kbImlo(t);let L=String(t||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/\s+/g," ").trim());
   const sn={};L.forEach(x=>{const k=x.toLowerCase();if(x.length>=6&&x.length<=90)sn[k]=(sn[k]||0)+1});
   L=L.filter(x=>{const k=x.toLowerCase();
     if(!x)return true;
@@ -3072,8 +3105,7 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
   else{const secs=qSecs(D.body);if(!secs.length){setStatus("Matndan gap ajratib bo'lmadi. Matnni tekshiring.",true);return}
     const all=secs.flatMap(x=>x.sents);
     if(pm==="manual"){if(!parsePlan($("#planText").value).length){setStatus("Rejangizni yozing: har bir bandni yangi qatorga.",true);$("#planText").focus();return}
-      if(KB){const it=parsePlan($("#planText").value),tot=all.reduce((a,x)=>a+x.length,0),per=tot/Math.max(1,it.length);let k=0,acc=0;
-        pl=it.map(x=>({title:x.title||String(x),sents:[],subs:[]}));all.forEach(t=>{if(acc>=per*(k+1)&&k<pl.length-1)k++;pl[k].sents.push(t);acc+=t.length});mode="simple"}
+      if(KB){const it=parsePlan($("#planText").value);pl=it.map(x=>({title:x.title||String(x),sents:[],subs:[]}));kbTaqsim(pl,all,topic||title);mode="simple"}
       else pl=distributeLeft(await fillPlan(parsePlan($("#planText").value),secs,{offline:true,topic:title,slides:n}),secs);note="reja — siz yozgan"}
     else if((KB?kbHeadOk(secs,n):secs.filter(x=>x.head).length>=2&&secs.filter(x=>x.head).length<=Math.max(3,n-4))){pl=secs.map((x,k)=>({title:x.head||(k?"Davomi":"Kirish"),sents:x.sents,subs:[],keep:1}));mode="simple";note=`reja — matningizdagi sarlavhalar (${pl.length} ta)`}
     else{const gs=all.length>=wantItems*2?(KB?kwSections(all,wantItems,keyStems(topic||title).map(k=>k.slice(0,6))):autoSections(secs,wantItems,topic||title)):secs;pl=gs.map((g,k)=>({title:g.head||(k?"Asosiy ma'lumotlar":"Umumiy ma'lumot"),sents:g.sents.slice(),subs:[]}));if(KB){const tt=kbTitles(gs,topic||title);pl.forEach((x,k)=>x.title=tt[k])}note="reja matn mazmunidan tuzildi"}
@@ -3098,12 +3130,15 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
     // tanlangan betlar soni saqlanadi: muqova + reja + xulosa + adabiyotlar, qolgani — bo'limlarga; ortiqcha matndan eng muhimi tanlanadi
     let xs2=xs;if(xs2&&!own.x&&chunk({sents:xs2}).length>1)xs2=qPick(xs2,1,"Xulosa",topic||title,[]);
     const nX=xs2?Math.max(1,chunk({sents:xs2}).length):1,nR=Math.ceil(rs.length/8),fixed=2+nX+nR;
-    const U0=qUnits(pl).map(u=>({t:u.t,s:u.o.sents.slice()})),FC=qFitCount(pl,Math.max(1,n-fixed),topic||title,QM.marks);
+    const U0=qUnits(pl).map(u=>({t:u.t,s:u.o.sents.slice()}));const CH0={...CH};
+    if(KB){const tot=pl.reduce((a,it)=>a+it.sents.concat(...(it.subs||[]).map(sb=>sb.sents)).join(" ").length,0),C=Math.max(1,n-fixed);CH.n=40;CH.len=Math.max(CH0.len*.8,Math.ceil(tot/C*1.08))}
+    const FC=KB?{cut:0,T:0,U:qUnits(pl).length}:qFitCount(pl,Math.max(1,n-fixed),topic||title,QM.marks);
     const nE=Math.max(n,FC.U+fixed)-(nX-1);
     const r=buildPlanSlides(title,pl.map(it=>({head:it.title,sents:it.sents.concat(...it.subs.map(sb=>sb.sents))})),pl,mode,pool,nE,[],rs);
+    Object.assign(CH,CH0);
     r.slides.forEach((x,i)=>{if(x.type==="content"&&!x.kind&&(KB||i%2===0)&&x.imgs&&x.imgs[0])x.side=x.imgs[0]});
     if(KB&&pool.length){let k=0;r.slides.forEach(x=>{if(x.type==="content"&&!x.kind&&!x.side){const u=pool[k++%pool.length];x.imgs=(x.imgs&&x.imgs.length?x.imgs:[u]);x.side=x.imgs[0]}})}
-    let kbI=3;const bpI={},usedG=new Set();if(KB)r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(!x.kind){const L=(x.bullets||[]).join(" ").length,want=L<300?3:L<450?2:1;let have=[];
+    let kbI=3;const bpI={},usedG=new Set();if(KB)r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(!x.kind){const L=(x.bullets||[]).join(" ").length,want=L<180?3:L<300?2:1;let have=[];
       if(bandP){const bt=String(x.title||"").replace(/^\d+[.)]\s*/,"").trim().toLowerCase(),bi=pl.findIndex(p=>String(p.title||"").trim().toLowerCase()===bt);
         if(bi>=0){const bp=bandP[bi]||[];bpI[bi]=bpI[bi]||0;while(have.length<want&&bpI[bi]<bp.length){const u=bp[bpI[bi]++];if(u&&!have.includes(u))have.push(u)}}}
       if(bandP&&have.length<want){const own=new Set(bandP.flat());for(const u of pool){if(have.length>=want)break;if(u&&!own.has(u)&&!usedG.has(u)&&!have.includes(u)){have.push(u);usedG.add(u)}}}
