@@ -3011,18 +3011,29 @@ const KB_FAN={"Geografiya":["Geografik xarita","Globus","Kompas","Yer sayyorasi"
   "Matematika":["Matematika","Geometriya","Algebra","Grafik (matematika)"],"Ona tili va adabiyot":["Kitob","Kutubxona","Yozuv","She'riyat"],"Ingliz tili":["English language","Book","Library"],"Informatika":["Kompyuter","Dasturlash","Internet","Algoritm"]};
 // har bir reja bandi uchun alohida rasmlar: band nomi (+ mavzu/fan) bo'yicha qidiriladi
 const KB_NOIMG=/universit|institut|pedagogi|college|kollej|litsey|building|bino|portrait|painting|_by_|humboldt|moon|lunar|crater|apollo|mars_|signature/i;
-async function kbBand(lang,topic,heads){const out=[],seen=new Set();
-  for(const [k,h0] of (heads||[]).entries()){const h=String(h0||"").replace(/^\d+[.)]\s*/,"").trim(),L=[];out.push(L);
-    if(!h||/^(xulosa|reja|kirish)$/i.test(h))continue;
-    const w=h.split(/\s+/),qs=[...new Set([h,w.slice(0,3).join(" "),(deck.fan?deck.fan+" ":"")+w.slice(0,2).join(" ")])].filter(q=>q.length>3);
-    for(const q of qs){if(L.length>=10)break;try{setStatus("🖼 «"+h+"» bandi uchun rasmlar qidirilmoqda…");
-      const sr=await api(lang,{action:"query",list:"search",srsearch:q,srlimit:4});const hits=((sr.query&&sr.query.search)||[]).slice(0,3);
-      const qs5=kbStems(q).filter(w=>!/^(geogr|o'qit|metod|fanin|fani)/.test(w));
-      for(const x of hits){if(L.length>=10)break;const tl=String(x.title).toLowerCase().replace(/[‘’`ʻʼ]/g,"'");if(KB_NOIMG.test(tl)||(qs5.length&&!qs5.some(w=>tl.includes(w.slice(0,5)))))continue;
-        (await pageImages(lang,x.title)||[]).forEach(u=>{if(u&&!seen.has(u)&&u!==deck.uniImg&&!KB_NOIMG.test(decodeURIComponent(u))){seen.add(u);L.push(u)}});
-        const en=await langTitle(lang,x.title,"en");if(en&&L.length<10)(relevantCommons(en,await commonsImages(en))||[]).forEach(u=>{if(u&&!seen.has(u)&&L.length<10){seen.add(u);L.push(u)}})}}catch(_){}}}
+const KB_BAD=/nud|naked|nake|erot|sex|torso|statue|sculpt|museum|muzey|venus|bath|bikini|beach_volley|lingerie|breast|body|tattoo|portrait|selfie|face|person|people|woman|women|girl|boy|man_|men_|child|kid|baby|wedding|actor|actress|model|fashion|beggar|poverty|homeless|church|temple|mosque|religio|war|weapon|gun|soldier|blood|dead|death|grave|logo|flag|coat_of|pepsi|coca|advert|graffiti/i;
+const KB_EN={"maqsad":["geography lesson classroom","school globe","teaching geography"],"vazifa":["geography textbook","school atlas","teaching geography"],"obyekt":["school globe","geography lesson"],"predmet":["geography textbook","atlas book"],
+  "aloqa":["atlas book","geography education","world map"],"bog":["atlas book","world map"],"tarix":["old world map","antique globe","historical atlas"],"rivojlan":["old world map","antique globe"],
+  "usul":["geography lesson map","topographic map","compass on map"],"metod":["geography lesson map","school wall map"],"tushuncha":["globe","world map"],"fan":["globe","world map","physical map"],
+  "azimut":["compass","magnetic compass","compass rose"],"yo'nalish":["compass rose","compass"],"kompas":["compass"],"xarita":["world map","topographic map"],"masshtab":["topographic map","map scale"],
+  "tog'":["mountain landscape","mountains"],"daryo":["river valley","river"],"ko'l":["lake landscape"],"iqlim":["clouds sky","climate zones map"],"ob-havo":["clouds sky","weather station"],
+  "tabiiy":["nature landscape","physical map"],"iqtisod":["industry factory","farmland"],"aholi":["city aerial view","population map"],"yer":["planet earth","earth from space"],"okean":["ocean waves","ocean"],
+  "o'simlik":["plants forest"],"hayvon":["wildlife"],"tuproq":["soil profile"],"sahro":["desert landscape"],"cho'l":["desert landscape"],"relyef":["relief map","mountain landscape"]};
+const KB_FAN_EN={Geografiya:["globe","world map","compass","topographic map","mountain landscape","earth from space","physical map","atlas"],Tarix:["old world map","ancient ruins","manuscript","antique globe"],
+  Biologiya:["plant cell microscope","forest plants","wildlife","microscope"],Fizika:["physics laboratory","magnet","optics lens"],Kimyo:["chemistry laboratory","test tubes","periodic table"],
+  Matematika:["geometry shapes","mathematics blackboard","graph paper"],"Ona tili va adabiyot":["books library","old books"],"Ingliz tili":["books library","dictionary"],Informatika:["computer","programming code","computer keyboard"]};
+function kbEnQ(h){const L=String(h||"").toLowerCase().replace(/[‘’`ʻʼ]/g,"'"),out=[];Object.keys(KB_EN).forEach(k=>{if(L.includes(k))out.push(...KB_EN[k])});return [...new Set(out)]}
+async function kbCommons(q,seen,max){const L=[];try{const list=(await commonsImages(q))||[];const ws=q.toLowerCase().split(/\s+/).filter(w=>w.length>=4);
+  for(const u of list){if(L.length>=max)break;let n="";try{n=decodeURIComponent(u.split("/").pop()).toLowerCase()}catch(_){n=u.toLowerCase()}
+    if(KB_BAD.test(n)||KB_NOIMG.test(n)||seen.has(u))continue;if(ws.length&&!ws.some(w=>n.includes(w.slice(0,Math.max(4,w.length-2)))))continue;seen.add(u);L.push(u)}}catch(_){}return L}
+async function kbBand(lang,topic,heads){const out=[],seen=new Set(),fanQ=KB_FAN_EN[deck.fan]||KB_FAN_EN.Geografiya;let fi=0;
+  for(const h0 of (heads||[])){const h=String(h0||"").replace(/^\d+[.)]\s*/,"").trim(),L=[];out.push(L);
+    if(!h||/^(xulosa|reja|kirish)$/i.test(h))continue;setStatus("🖼 «"+h+"» bandi uchun mos rasmlar qidirilmoqda…");
+    const qs=kbEnQ(h).concat(kbEnQ(topic));for(const q of qs){if(L.length>=6)break;L.push(...await kbCommons(q,seen,6-L.length))}
+    let g=0;while(L.length<4&&g<fanQ.length){L.push(...await kbCommons(fanQ[(fi++)%fanQ.length],seen,4-L.length));g++}}
   return out}
-async function kbRasm(lang,topic,heads,n,pool){const want=Math.max(n*2,16);pool=(pool||[]).slice();const add=a=>{pool=[...new Set(pool.concat(a||[]))]};
+async function kbRasm(lang,topic,heads,n,pool){if(window.__uzKB||deck.kb){const seen=new Set(pool),L=(pool||[]).filter(u=>!KB_BAD.test(decodeURIComponent(u))&&!KB_NOIMG.test(decodeURIComponent(u)));
+    for(const q of kbEnQ(topic).concat(KB_FAN_EN[deck.fan]||KB_FAN_EN.Geografiya)){if(L.length>=n*2)break;L.push(...await kbCommons(q,seen,6))}return L}
   const tq=String(topic||"").replace(/[.!?]+$/,"").trim(),c1=tq.split(/[,;:]/)[0].trim(),w=c1.split(/\s+/);
   const qs=[...new Set([tq,c1,w.slice(0,4).join(" "),w.slice(0,3).join(" "),w.slice(0,2).join(" "),deck.fan||""].concat(KB_FAN[deck.fan]||[]).filter(x=>x&&x.length>3).concat((heads||[]).map(h=>String(h||"").replace(/^\d+[.)]\s*/,"").trim()).filter(h=>h.length>3&&!/^(kirish|xulosa|reja|umumiy ma'lumot|asosiy ma'lumotlar|davomi)/i.test(h))))].slice(0,16);pool=pool.filter(u=>u&&u!==deck.uniImg&&!KB_NOIMG.test(decodeURIComponent(u)));
   for(const q of qs){if(pool.length>=want)break;try{setStatus("🖼 Mavzuga mos rasmlar qidirilmoqda: «"+q+"»…");
@@ -4209,7 +4220,8 @@ function fit(el){if(!el||!el.getClientRects().length||el.clientWidth<40)return; 
 // sarlavhalar «…» bilan kesilmasin: sig'maguncha harf kichrayadi
 function fitTtl(el){el.querySelectorAll(".dr-hd>span,.sh-ttl>span,.dr-tab,.tp-hd>span").forEach(t=>{["--tk","display","-webkit-line-clamp","overflow"].forEach(x=>t.style.removeProperty(x));
   const tab=t.classList.contains("dr-tab"),srch=(bad,lo)=>{let hi=1;for(let n=0;n<8;n++){const m=(lo+hi)/2;t.style.setProperty("--tk",m.toFixed(3));if(bad())hi=m;else lo=m}t.style.setProperty("--tk",(lo*.98).toFixed(3))};
-  if(tab){const bad=()=>t.scrollWidth>t.clientWidth+1;if(bad())srch(bad,.55);return} // kichik sarlavha (tasma): bir qatorga sig'sin
+  if(tab){["white-space","line-height","max-width","top"].forEach(x=>t.style.removeProperty(x));t.style.maxWidth="90%";const bad=()=>t.scrollWidth>t.clientWidth+1;if(bad())srch(bad,.62);
+    if(bad()){t.style.whiteSpace="normal";t.style.lineHeight="1.12";t.style.top="-3.2cqw";t.style.setProperty("--tk","0.9")}return} // kichik sarlavha (tasma): bir qatorga sig'sin
   const P=t.parentElement,pc=getComputedStyle(P),lh0=parseFloat(getComputedStyle(t).lineHeight)||10;
   let av=P.clientHeight-(parseFloat(pc.paddingTop)||0)-(parseFloat(pc.paddingBottom)||0);if(!(av>lh0*1.8))av=lh0*2.05;
   t.style.display="block";t.style.webkitLineClamp="unset";t.style.overflow="hidden"; // «…» o'rniga — harf kichrayib, ramkaga to'liq sig'adi (2–3 qator)
