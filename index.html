@@ -1722,7 +1722,7 @@ function shHead2(T,i,s){const prev=deck.slides[i-1];
   const cont=prev&&prev.type==="content"&&!prev.kind&&shSecT(prev)===shSecT(s);
   if(!cont)return shHead(T,i,shSecT(s));
   const pool=(deck.pool||[]).filter(Boolean),own=(s.imgs||[]);let u=pool.find((x,k)=>k>=((i*3)%Math.max(1,pool.length))&&!own.includes(x))||pool.find(x=>!own.includes(x))||pool[0];
-  if(!u)return "";
+  if(!u||pool.length<4)return shHead(T,i,shSecT(s));
   const g=T.band?{l:T.ex0,w:T.ex1-T.ex0,t:T.bh*.12,h:T.bh*.76}:{l:T.L,w:T.R-T.L,t:T.T,h:7};
   return `<div class="sh-pic" style="left:${g.l.toFixed(2)}cqw;width:${g.w.toFixed(2)}cqw;top:${g.t.toFixed(2)}cqw;height:${g.h.toFixed(2)}cqw"><img src="${esc(u)}" alt="" crossorigin="anonymous" onerror="this.parentNode.remove()"></div>`}
 function shWrap(html,s,i,T){
@@ -1861,7 +1861,7 @@ function sentences(t){t=t.replace(/\s+/g," ").trim();
   return t.split(/(?<=[.!?…])(?<!(?:^|[\s(."«„“])\p{Lu}\.)\s+(?=[A-ZА-ЯЁЎҚҒҲ0-9«"“(])/u).map(x=>x.trim()).filter(x=>x.length>30&&x.length<600&&/[.!?…»")]$/.test(x))}
 function shorten(s,n=240){return s} // gaplar endi kesilmaydi ("…" bilan chala qolmasin)
 // juda uzun gap: vergul/nuqtali vergul joyidan ikki to'liq qismga bo'linadi
-function splitLong(s,max){if(s.length<=max)return[s];const mid=Math.floor(s.length/2);let best=-1;
+function splitLong(s,max){if(s.length<=max||(typeof deck!=="undefined"&&deck.kb&&s.length<900))return[s];const mid=Math.floor(s.length/2);let best=-1;
   for(const re of [/;\s/g,/,\s(?:va|ammo|lekin|biroq|chunki|shuningdek)\s/g,/,\s/g]){let m;re.lastIndex=0;while((m=re.exec(s))){if(m.index>max*.35&&m.index<s.length-60&&(best<0||Math.abs(m.index-mid)<Math.abs(best-mid)))best=m.index}if(best>0)break}
   if(best<0)return[s];const a=s.slice(0,best).trim()+".",b=s.slice(best+1).trim();return[a,cap(b.replace(/^(va|ammo|lekin|biroq|chunki|shuningdek)\s+/,""))].flatMap(x=>splitLong(x,max))}
 function parseSections(text,title,src){const out=[];let parent="";text.split(/\n(?==+\s)/).forEach((p,i)=>{let head=title,body=p;const m=p.match(/^(=+)\s*(.+?)\s*\1\s*\n?/);
@@ -3006,9 +3006,22 @@ function fitUni(el,k){el._kf=k;const so=uniSlide(el);
 
 /* 📚 Kitobdan nusxalangan matnni tozalash: sahifa tepasidagi takroriy yozuvlar, bet raqamlari,
    muallif qatorlari, rasm izohlari, so'z bo'linishi (Azi-/mut) va uzilgan qatorlar birlashtiriladi */
+const KB_FAN={"Geografiya":["Geografik xarita","Globus","Kompas","Yer sayyorasi","Tog'","Daryo","Iqlim","Atlas (kartografiya)"],"Tarix":["Tarix","Arxeologiya","Qadimgi shahar","Muzey","Qo'lyozma"],
+  "Biologiya":["Hujayra","O'simliklar","Hayvonlar","Mikroskop","Ekotizim"],"Fizika":["Fizika","Elektr","Magnit","Optika","Mexanika"],"Kimyo":["Kimyo","Kimyoviy element","Laboratoriya","Molekula"],
+  "Matematika":["Matematika","Geometriya","Algebra","Grafik (matematika)"],"Ona tili va adabiyot":["Kitob","Kutubxona","Yozuv","She'riyat"],"Ingliz tili":["English language","Book","Library"],"Informatika":["Kompyuter","Dasturlash","Internet","Algoritm"]};
+// har bir reja bandi uchun alohida rasmlar: band nomi (+ mavzu/fan) bo'yicha qidiriladi
+async function kbBand(lang,topic,heads){const out=[],seen=new Set();
+  for(const [k,h0] of (heads||[]).entries()){const h=String(h0||"").replace(/^\d+[.)]\s*/,"").trim(),L=[];out.push(L);
+    if(!h||/^(xulosa|reja|kirish)$/i.test(h))continue;
+    const w=h.split(/\s+/),qs=[...new Set([h,w.slice(0,3).join(" "),(deck.fan?deck.fan+" ":"")+w.slice(0,2).join(" ")])].filter(q=>q.length>3);
+    for(const q of qs){if(L.length>=10)break;try{setStatus("🖼 «"+h+"» bandi uchun rasmlar qidirilmoqda…");
+      const sr=await api(lang,{action:"query",list:"search",srsearch:q,srlimit:4});const hits=((sr.query&&sr.query.search)||[]).slice(0,3);
+      for(const x of hits){if(L.length>=10)break;(await pageImages(lang,x.title)||[]).forEach(u=>{if(u&&!seen.has(u)&&u!==deck.uniImg){seen.add(u);L.push(u)}});
+        const en=await langTitle(lang,x.title,"en");if(en&&L.length<10)(relevantCommons(en,await commonsImages(en))||[]).forEach(u=>{if(u&&!seen.has(u)&&L.length<10){seen.add(u);L.push(u)}})}}catch(_){}}}
+  return out}
 async function kbRasm(lang,topic,heads,n,pool){const want=Math.max(n*2,16);pool=(pool||[]).slice();const add=a=>{pool=[...new Set(pool.concat(a||[]))]};
   const tq=String(topic||"").replace(/[.!?]+$/,"").trim(),c1=tq.split(/[,;:]/)[0].trim(),w=c1.split(/\s+/);
-  const qs=[...new Set([tq,c1,w.slice(0,4).join(" "),w.slice(0,3).join(" "),w.slice(0,2).join(" "),deck.fan||""].filter(x=>x&&x.length>3).concat((heads||[]).map(h=>String(h||"").replace(/^\d+[.)]\s*/,"").trim()).filter(h=>h.length>3&&!/^(kirish|xulosa|reja|umumiy ma'lumot|asosiy ma'lumotlar|davomi)/i.test(h))))].slice(0,9);
+  const qs=[...new Set([tq,c1,w.slice(0,4).join(" "),w.slice(0,3).join(" "),w.slice(0,2).join(" "),deck.fan||""].concat(KB_FAN[deck.fan]||[]).filter(x=>x&&x.length>3).concat((heads||[]).map(h=>String(h||"").replace(/^\d+[.)]\s*/,"").trim()).filter(h=>h.length>3&&!/^(kirish|xulosa|reja|umumiy ma'lumot|asosiy ma'lumotlar|davomi)/i.test(h))))].slice(0,16);pool=pool.filter(u=>u&&u!==deck.uniImg);
   for(const q of qs){if(pool.length>=want)break;try{setStatus("🖼 Mavzuga mos rasmlar qidirilmoqda: «"+q+"»…");
     const sr=await api(lang,{action:"query",list:"search",srsearch:q,srlimit:3});const hits=((sr.query&&sr.query.search)||[]).slice(0,2);
     for(const h of hits){if(pool.length>=want)break;add(await pageImages(lang,h.title));const en=await langTitle(lang,h.title,"en");
@@ -3026,7 +3039,7 @@ function kbTitles(gs,topic){const used=new Set(),out=[];
     if(used.has(t))t=t+" (davomi)";used.add(t);out.push(t)});return out}
 function kbGood(h){h=String(h||"").trim();return h.length>=10&&h.length<=80&&h.split(/\s+/).length>=2&&!/[,;]$/.test(h)&&!/^\d+\.\s*\S+.{40,}/.test(h)}
 function kbHeadOk(secs,n){const H=secs.filter(x=>x.head);if(H.length<3||H.length>Math.max(3,n-4))return false;return H.filter(x=>kbGood(x.head)).length===H.length}
-function kitobmi(t){const L=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);if(L.length<12||/(^|\n)\s*reja\s*[:.]?\s*(\n|$)/i.test(t))return false;
+function kitobmi(t){if(window.__uzKB)return true;const L=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);if(L.length<12||/(^|\n)\s*reja\s*[:.]?\s*(\n|$)/i.test(t))return false;
   const o=L.reduce((a,x)=>a+x.length,0)/L.length;return o<75}
 function kitobTozala(t){let L=String(t||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/\s+/g," ").trim());
   const sn={};L.forEach(x=>{const k=x.toLowerCase();if(x.length>=6&&x.length<=90)sn[k]=(sn[k]||0)+1});
@@ -3044,7 +3057,7 @@ function kitobTozala(t){let L=String(t||"").replace(/\r/g,"").split("\n").map(x=
     if(p&&/[a-zа-яўқғҳ‘'ʻ]-$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ]/.test(x)){R[R.length-1]=p.slice(0,-1)+x;return}
     if(p&&!/[.!?:;]$/.test(p)&&/^[a-zа-яўқғҳ‘'ʻ(«"0-9]/.test(x)){R[R.length-1]=p+" "+x;return}
     R.push(x)});
-  return R.join("\n").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/\n{3,}/g,"\n\n").trim()}
+  return R.join("\n").replace(/^\s*\d{1,2}[.)]\s+(?=[A-ZА-ЯЎҚҒҲ])/gm,"").replace(/([a-zа-яўқғҳ‘'ʻ]{3})([A-ZА-ЯЎҚҒҲ][a-zа-яўқғҳ‘'ʻ]{2})/g,"$1. $2").replace(/([a-zа-яўқғҳ‘'ʻ)]{2}[.!?;])([A-ZА-ЯЎҚҒҲ])/g,"$1 $2").replace(/\n{3,}/g,"\n\n").trim()}
 async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(topic)&&jumaBugun()&&!window.TP_TOK){setStatus("📅 Bugun Juma ekanini tekshiryapman…");await tpVaqtTekshir(9000)}if(!canCreate(topic)){needCode();return}
   CH=design().fam==="ustoz"?{n:4,len:470}:design().fam==="dars"?{n:4,len:560}:{n:5,len:640};const t=$("#manual").value.trim();if(!t){setStatus("Avval PDF, skrinshot yoki matn orqali ma'lumot bering.",true);return}
   if(!xrCheck())return;
@@ -3075,7 +3088,9 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
         if(enE&&ae){for(const c of [`${cap(ae)} in ${enE}`,`${cap(ae)} in the ${enE}`]){const r=await resolveTitle("en",c);if(r){seeds.push({lang:"en",title:r.title});break}}}}catch(_){}}
       const mt=ent?ent.title:f.main;if(mt){const m=await article(lang,mt);pool=await collectImages(lang,m,[],n,seeds)}}}catch(_){}
     // 📚 rasm kam bo'lsa — reja bandlari bo'yicha ham qidiriladi (Vikipediya maqolalari + Wikimedia Commons)
-    if(!MO&&pool.length<Math.max(n+4,12))try{pool=await kbRasm(lang,topic||title,KB&&mode==="simple"?pl.map(x=>x.title):[],n,pool)}catch(_){}
+    let bandP=null;if(KB&&!MO)try{bandP=await kbBand(lang,topic||title,pl.map(x=>x.title))}catch(_){}
+    if(bandP)pool=[...new Set(bandP.flat().concat(pool))];
+    if(!MO&&pool.length<(KB?n*2:Math.max(n+4,12)))try{pool=await kbRasm(lang,topic||title,KB&&mode==="simple"?pl.map(x=>x.title):[],n,pool)}catch(_){}
     // xulosa va adabiyotlar: o'zi yozgani → matndagisi → internet (faqat shu mavzuga oid)
     const xs=own.x||(D.x.length?D.x:null);let rs=own.r||(D.r.length?D.r:null);const rsFrom=own.r?"own":D.r.length?"text":"net";
     if(!rs){rs=[];try{const q=topic||D.title;if(q){setStatus("📚 Mavzuga oid adabiyotlar qidirilmoqda…");rs=await topicRefs2(lang,q)}}catch(_){}
@@ -3088,7 +3103,13 @@ async function fromText(){const topic=$("#topic").value.trim();if(!canCreate(top
     const r=buildPlanSlides(title,pl.map(it=>({head:it.title,sents:it.sents.concat(...it.subs.map(sb=>sb.sents))})),pl,mode,pool,nE,[],rs);
     r.slides.forEach((x,i)=>{if(x.type==="content"&&!x.kind&&(KB||i%2===0)&&x.imgs&&x.imgs[0])x.side=x.imgs[0]});
     if(KB&&pool.length){let k=0;r.slides.forEach(x=>{if(x.type==="content"&&!x.kind&&!x.side){const u=pool[k++%pool.length];x.imgs=(x.imgs&&x.imgs.length?x.imgs:[u]);x.side=x.imgs[0]}})}
-    if(KB)r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(!x.kind&&x.imgs&&x.imgs.length>1){x.imgs=x.imgs.slice(0,1);x.side=x.imgs[0]}});
+    let kbI=3;const bpI={},usedG=new Set();if(KB)r.slides.forEach(x=>{if(x.type!=="content")return;if(x.kind==="reja"){x.imgs=[];x.side=null;x.noimg=true;return}if(!x.kind){const L=(x.bullets||[]).join(" ").length,want=L<300?3:L<450?2:1;let have=[];
+      if(bandP){const bt=String(x.title||"").replace(/^\d+[.)]\s*/,"").trim().toLowerCase(),bi=pl.findIndex(p=>String(p.title||"").trim().toLowerCase()===bt);
+        if(bi>=0){const bp=bandP[bi]||[];bpI[bi]=bpI[bi]||0;while(have.length<want&&bpI[bi]<bp.length){const u=bp[bpI[bi]++];if(u&&!have.includes(u))have.push(u)}}}
+      if(bandP&&have.length<want){const own=new Set(bandP.flat());for(const u of pool){if(have.length>=want)break;if(u&&!own.has(u)&&!usedG.has(u)&&!have.includes(u)){have.push(u);usedG.add(u)}}}
+      if(!have.length)have=(x.imgs||[]).filter(Boolean).slice(0,want);
+      for(let j=0;have.length<want&&j<pool.length;j++){const u=pool[(kbI+j)%pool.length];if(u&&!have.includes(u))have.push(u)}kbI+=want+1;
+      x.imgs=have.slice(0,want);x.side=x.imgs[0]||null}});
     let placed=0,myP=0;
     const putSrc=()=>QM.marks.length?qPlaceMarks(r.slides,QM.marks):placeSrcImgs(r.slides);
     if(MO){mineClear(r.slides);placed=putSrc();myP=placeMyImgs(r.slides);mineGaps(r.slides);pool=MY_IMGS.map(z=>z.url).concat(SRC_IMGS.map(z=>z.url))}
@@ -4101,7 +4122,7 @@ function ustozHTML(s,i){
       else{deck.bgmode="photo";try{$("#bgmode").value="photo"}catch(_){}const o=document.querySelector(`#gallery .dz[data-d="${D.dz}"]`);if(o)o.click();else deck.design=D.dz}
       window.canCreate=()=>true;window.xrCheck=()=>true;window.consumeCredit=()=>{};
       if(window.apGo)apGo("create");
-      await fromText();
+      window.__uzKB=true;try{await fromText()}finally{window.__uzKB=false}
       if(D.dz==="ustoz")deck.design="ustoz";deck.fan=D.f==="Boshqa fan"?"":D.f;save();render();
       setTimeout(()=>{try{document.getElementById("deck").scrollIntoView({behavior:"smooth",block:"start"})}catch(_){}},300);
     }catch(e){setStatus("Xatolik: "+(e&&e.message||e),true)}
